@@ -158,6 +158,8 @@
  "my-songs.js UP_RESAMPLE_WORKER": true,
  "note-edit.js NOTE_EDIT": true,
  "note-edit.js NOTE_CHANGE": true,
+ "note-edit.js READ_KEEPS": false,
+ "note-edit.js MOVE_KEEPS": false,
  "note-edit.js LAST_NOTE": true,
  "note-sheet.js ORN.trill.tr": true,
  "notes.js NOTES.faL.low": true,

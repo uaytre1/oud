@@ -28,6 +28,14 @@ export const NOTE_EDIT = true;
 export const NOTE_CHANGE = true;
 const flag = (name, on) => { let v = null; try { v = globalThis.localStorage?.getItem('oudcoach.' + name) ?? null; } catch (_) { v = null; } return v === 'true' ? true : v === 'false' ? false : on; };
 export const noteChangeOn = () => NOTE_EDIT && flag('noteChange', NOTE_CHANGE);
+// READ_KEEPS (2026-12-24): "Read the notes again" writes the notes at slightly other times, sometimes under other names, and every
+// Keep, Remove and new name was looked up by the old time and name: most of them were on the phone and counted no more. ON: each
+// goes to the same stroke of the new reading, found by its time in the recording and the pitch that is heard (carryRead).
+// MOVE_KEEPS (2026-12-24): a move on the upload's own screen started from the song as that screen had last drawn it, so what he
+// decided on the song page after moving it there was lost. ON: it starts from the song as it is saved.
+// On one phone: localStorage 'oudcoach.readKeeps' / 'oudcoach.moveKeeps' = 'true' / 'false'. Both need NOTE_CHANGE.
+export const READ_KEEPS = false, MOVE_KEEPS = false;
+export const readKeepsOn = () => noteChangeOn() && flag('readKeeps', READ_KEEPS), moveKeepsOn = () => noteChangeOn() && flag('moveKeeps', MOVE_KEEPS);
 const key = (s, v, p) => `oudcoach.removed.${s}.${v}.${p}`;
 const same = (a, n) => Math.abs(a[0] - n[0]) < 0.002 && a[1] === n[1];
 
@@ -401,7 +409,7 @@ export function moveEdits(songId, was, now, asked = null) {
       const n = q.notes.find((x) => Math.abs(x[0] - t) < NEAR && NOTES[x[1]] && NOTES[k] && Math.abs(NOTES[x[1]].midi - NOTES[k].midi - d) <= 0.21); if (!n) return null;
       if (!kind) return [n[0], n[1]]; const N = name(to, d), A = (and || []).map(([x, y]) => [x, name(y, d)]); return N && A.every((x) => x[1]) ? [n[0], n[1], N, ...(A.length ? [A] : [])] : null;
     };
-    const carry = (kind, k, as) => { const e = k === kNow ? (indexAt(q, as[0], as[1]) >= 0 ? as : null) : moved(kind, as, kNow - k); if (e) { next[kind].push(e); done.add(at(e)); } if (!e || k !== kNow) keep.push({ kind, k, as, now: e && JSON.stringify(e) }); };
+    const carry = (kind, k, as) => { const e = k === kNow ? (indexAt(q, as[0], as[1]) >= 0 ? as : moveKeepsOn() ? moved(kind, as, 0) : null) : moved(kind, as, kNow - k); if (e) { next[kind].push(e); done.add(at(e)); } if (!e || k !== kNow) keep.push({ kind, k, as, now: e && JSON.stringify(e) }); };
     for (const kind of [0, 1]) for (const e of mine[kind]) {
       const o = from.find((x) => x.kind === kind && x.now && x.now === JSON.stringify(e)); if (o) { carry(kind, o.k, o.as); continue; }
       if (indexAt(p, e[0], e[1]) < 0) { next[kind].push(e); continue; } carry(kind, kWas, e);
@@ -409,6 +417,56 @@ export function moveEdits(songId, was, now, asked = null) {
     for (const o of from) if (!o.now && Array.isArray(o.as) && !done.has(at(o.as))) carry(o.kind ? 1 : 0, o.k, o.as);   // those that waited, unless he changed that note again
     [...next, keep].forEach((L, i) => W.set(K[i], L));
   }
+  return keepLists(W);
+}
+// READ_KEEPS: his edits of the saved song (prev = its record) on a new reading of the same recording (song, not saved yet; start:
+// where it begins in the recording). An edit belongs to a stroke of the sound: its time in the recording and the pitch heard
+// there (written note + tuning, the same in every key the song was moved to). In the new reading it goes to
+//   the note within READ.TIME s and READ.PITCH half steps of it, unless another old note of that pitch is nearer to that one;
+//   a new name also to the only note of that moment, whatever the new reading calls it: he said what that stroke is.
+// An edit with no such note waits in `<list>.read` as it is heard, [{ v, kind, t, midi, to, and }], for the next reading: nothing
+// is dropped and nothing is put on another note. asked: as in moveEdits. Returns as moveEdits does.
+const READ = { TIME: 0.06, PITCH: 0.3 }, readKey = (s) => `oudcoach.changed.${s}.upload.p1.read`, r3 = (x) => +x.toFixed(3);
+const startIn = (song, log) => song.versions[0].media?.starts?.p1 ?? log?.reading?.start ?? 0, offsetOf = (song) => song.versions[0].tuning?.offset ?? 0;
+export function carryRead(prev, song, log = null, asked = null) {
+  const id = song.id, was = prev.song, kWas = movedBy(was), offAt = (k) => offsetOf(was) + kWas - k, off = offsetOf(song), W = new Map(), wait = [];
+  let waited = []; try { waited = JSON.parse(localStorage.getItem(readKey(id)) || '[]'); if (!Array.isArray(waited)) waited = []; } catch (_) { waited = []; }
+  const by = namesByPitch(song.versions[0].passes[0]), heard = (raw, base, o) => raw.notes.map((n) => ({ n, t: n[0] + base, midi: (NOTES[n[1]]?.midi ?? NaN) + o }));
+  const nameOf = (midi) => { let b = null, d = READ.PITCH + 1e-9; for (const [m, k] of by) if (Math.abs(m + off - midi) < d) { b = k; d = Math.abs(m + off - midi); } return b; };
+  for (const [v, w] of [[was.versions[0], song.versions[0]], [simpleOf(was), simpleOf(song)]]) {
+    const first = v === was.versions[0]; if (!v) continue;
+    const p = v.passes[0], own = `${v.id}.${p.id}`, K = [key(id, v.id, p.id), changedKey(id, v.id, p.id), fromKey(id, v.id, p.id)], mine = [removedOf(id, v.id, p.id), changedOf(id, v.id, p.id)];
+    let from = []; try { from = JSON.parse(localStorage.getItem(K[2]) || '[]'); if (!Array.isArray(from)) from = []; } catch (_) { from = []; }
+    const old = waited.filter((x) => x && x.v === own); if (!mine[0].length && !mine[1].length && !from.length && !old.length && !(first && asked)) continue;
+    const at = (sg, ver, pass, begins) => { const h = ver === sg.versions[0] ? { base: 0 } : homeOf(sg, ver, pass); return h && begins + h.base; };
+    const a = at(was, v, p, startIn(was, prev.log)), q = w && w.passes[0], b = w ? at(song, w, q, startIn(song, log)) : null;
+    if (a == null || b == null) { wait.push(...old); continue; }   // no way from this version to the recording: its lists stay as they are
+    const next = [[], []], keep = [], L = [], P = heard(q, b, off), O = heard(p, a, offsetOf(was)), used = new Set();
+    const add = (kind, k, as) => { const d = offAt(k), x = (m) => NOTES[m].midi + d; if (NOTES[as[1]]) L.push({ kind, k, as, t: as[0] + a, midi: x(as[1]), ...(kind ? { to: x(as[2]), and: (as[3] || []).map(([t, m]) => [t - as[0], x(m)]) } : {}) }); };
+    for (const kind of [0, 1]) for (const e of mine[kind]) {
+      const o = from.find((x) => x.kind === kind && x.now && x.now === JSON.stringify(e));
+      if (o) add(kind, o.k, o.as); else if (indexAt(p, e[0], e[1]) >= 0) add(kind, kWas, e); else next[kind].push(e);
+    }
+    if (first && asked) for (const kind of [0, 1]) for (const e of asked[kind]) if (!L.some((x) => x.kind === kind && same(x.as, e))) add(kind, kWas, e);
+    for (const o of from) if (!o.now && Array.isArray(o.as)) add(o.kind ? 1 : 0, o.k, o.as);
+    for (const x of old) if (!L.some((y) => Math.abs(y.t - x.t) <= READ.TIME && Math.abs(y.midi - x.midi) <= READ.PITCH)) L.push(x);   // what he said later counts
+    const nearest = (e, ok) => { let i = -1, d = READ.TIME + 1e-9; P.forEach((x, j) => { const g = Math.abs(x.t - e.t); if (!used.has(j) && g < d && ok(x)) { i = j; d = g; } }); return i; };
+    const pitch = (m) => (x) => Math.abs(x.midi - m) <= READ.PITCH, theirs = (c, e, ok) => O.some((x) => ok(x) && Math.abs(x.t - c.t) < Math.abs(e.t - c.t) - 1e-6);   // an old note nearer to c than this edit's own
+    const found = new Map(), take = (e, i) => { found.set(e, i); used.add(i); };
+    for (const e of L) { const i = nearest(e, pitch(e.midi)); if (i >= 0 && !theirs(P[i], e, pitch(e.midi))) take(e, i); }
+    for (const e of L) if (e.kind && !found.has(e)) { const i = nearest(e, pitch(e.to)); if (i >= 0 && !theirs(P[i], e, pitch(e.to))) take(e, i); }
+    for (const e of L) if (e.kind && !found.has(e)) { const N = P.map((x, j) => j).filter((j) => Math.abs(P[j].t - e.t) <= READ.TIME); if (N.length === 1 && !used.has(N[0]) && !theirs(P[N[0]], e, () => true)) take(e, N[0]); }
+    for (const e of L) {
+      const n = found.has(e) ? P[found.get(e)].n : null;
+      if (n && !e.kind) { next[0].push([n[0], n[1]]); continue; }
+      const to = n && (pitch(e.to)({ midi: NOTES[n[1]].midi + off }) ? n[1] : nameOf(e.to)), and = n && e.and.map(([d, m]) => [r3(n[0] + d), nameOf(m)]);
+      if (to && and.every((x) => x[1])) { next[1].push([n[0], n[1], to, ...(and.length ? [and] : [])]); continue; }
+      if (n && e.as && Math.abs(offAt(e.k) - off - movedBy(song) + e.k) < 0.21) { keep.push({ kind: 1, k: e.k, as: [n[0], ...e.as.slice(1, 3), ...(e.and.length ? [e.as[3].map(([t, m]) => [r3(t - e.as[0] + n[0]), m])] : [])], now: null }); continue; }   // the note is there, its name only in the key he said it in
+      wait.push({ v: own, kind: e.kind, t: r3(e.t), midi: r3(e.midi), ...(e.kind ? { to: r3(e.to), and: e.and.map(([d, m]) => [r3(d), r3(m)]) } : {}) });
+    }
+    [...next, keep].forEach((x, i) => W.set(K[i], x));
+  }
+  if (waited.length || wait.length) W.set(readKey(id), wait);
   return keepLists(W);
 }
 // Several lists (or stored texts, null = none) together or not at all: a function that puts the old ones back, or null when this

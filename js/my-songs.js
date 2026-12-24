@@ -14,7 +14,7 @@ import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
 import { maqamLabel, NOTES as NAMES, SHOW, maybeMaqam, fewForMaqam } from './notes.js';
-import { noteChangeOn, decideNote, moveEdits, answersIn, forgetEdits, editsKept } from './note-edit.js';
+import { noteChangeOn, decideNote, moveEdits, answersIn, forgetEdits, editsKept, readKeepsOn, moveKeepsOn, carryRead } from './note-edit.js';
 import { resampleJS, resampleDirect } from './resample.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
@@ -190,6 +190,23 @@ export async function moveMine(song, k, NOTES) {
   rec.base = rec.base || base; rec.song = moved;
   try { await mySongs.save(rec); } catch (e) { back?.(); throw e; }
   return moved;
+}
+// the upload screen's own "Move the song": song = moved from base (as read), cur = the song as that screen has it. MOVE_KEEPS: he
+// may have moved it, or decided more, on the song page meanwhile, so his edits are taken from the song as saved
+export async function saveMoved(song, cur, base) {
+  const rec = (await mySongs.all()).find((x) => x && x.id === song.id); if (!rec) return;
+  const back = noteChangeOn() ? moveEdits(song.id, moveKeepsOn() ? rec.song : cur, song) : () => {}; if (!back) throw new Error('no room');   // NOTE_CHANGE: his edits move with the notes
+  if (moveKeepsOn()) rec.base ||= base;   // so that "As read" later is really the song as read, not a move taken back
+  rec.song = song; try { await mySongs.save(rec); } catch (e) { back(); throw e; }
+}
+// READ_KEEPS: the Keep / Remove answers builds before 931 wrote into the song itself, in the key it is in now (answersIn)
+export async function answersOf(rec, NOTES) {
+  const cur = rec.song, r = rec.log?.reading; if (!cur.decided || !(rec.base || r?.notes)) return null;
+  const kit = await kitFor(), q = cur.versions[0].passes[0].notes, last = q.length ? q.at(-1)[0] : -1;
+  const as = rec.base || makeSong(r, { id: cur.id, name: '', duration: 0 }), read = moveSong(firstVersion(as), movedOf(cur), NOTES, kit.PREF, kit.SOLFA); if (!read) return null;
+  const p = read.versions[0].passes[0];   // a note cut off with a video's ending, or named otherwise by the reader itself, was no answer of his
+  const own = p.notes.filter((n) => !(cur.videoEnding && n[0] > last) && !q.some((m) => Math.abs(m[0] - n[0]) < 0.0005 && !p.notes.some((x) => x[0] === m[0] && x[1] === m[1])));
+  return answersIn({ versions: [{ passes: [{ ...p, notes: own }] }] }, cur);
 }
 export async function saveName(song, t, named) {
   t = String(t).replace(/[<>]/g, '').trim() || song.title;   // SAFE_NAMES: no markup in a name
@@ -906,8 +923,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     try {
       await me.applyName?.();   // his name first, so a late name save never puts the unmoved song back
       const cur = me.song, song = { ...out, title: cur.title, named: cur.named };
-      const rec = (await mySongs.all()).find((x) => x && x.id === song.id);
-      if (rec) { const back = noteChangeOn() ? moveEdits(song.id, cur, song) : () => {}; if (!back) throw new Error('no room'); rec.song = song; try { await mySongs.save(rec); } catch (e) { back(); throw e; } }   // NOTE_CHANGE: his edits move with the notes
+      await saveMoved(song, cur, me.base);
       if (job !== me) return;
       me.song = song; me.move = k; onSaved(song, false);
     } catch (_) { toast('The song could not be moved. Try again.', 3500); } finally { me.moving = false; }
@@ -1298,7 +1314,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       if (fp) log.fp = fp;   // SAME_FILE
       log.reading = r;   // everything the analyzer read and decided: notes, levels, votes, witnesses, tremolo spans and ways, suggestions with The Ear's scores
       try {
-        const old = again && noteChangeOn() ? await mySongs.one(id) : null, back = old ? moveEdits(id, old.song, song) : null;   // NOTE_CHANGE: read again = as read: the edits of a moved song come back to that key (no room: they stay as they are)
+        const old = again && noteChangeOn() ? await mySongs.one(id) : null, asked = old && readKeepsOn() ? await answersOf(old, NOTES) : null, back = !old ? null : readKeepsOn() ? carryRead(old, song, log, asked) : moveEdits(id, old.song, song);
+        if (!back && old && readKeepsOn()) throw new Error('no room for his edits');   // READ_KEEPS: the song stays as it was, Save again is offered
+           // NOTE_CHANGE: read again = as read: the edits of a moved song come back to that key (no room: they stay as they are)
         try { await mySongs.save({ id, song, at: again ? again.at || Date.now() : Date.now(), log }); } catch (error) { back?.(); throw error; }
         import('./keep-data.js').then((m) => m.keepData()).catch(() => {});   // KEEP_DATA (code worker): ask the browser to keep his songs
       } catch (error) {

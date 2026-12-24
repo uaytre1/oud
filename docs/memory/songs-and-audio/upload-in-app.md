@@ -65,6 +65,19 @@ Mac, no real iPhone). Each fault found has one switch in `SAFE`; off = as before
 | TAKES_UNREAD | My takes unreadable: "No takes yet" | said |
 | WRITE_ONCE, WRITE_TRUE, WRITE_DRAFT | Write what I play: Save twice = two; "Saved" though refused; a reload lost unsaved notes | one; the truth; notes are there again |
 
+## What he decided stays with the stroke (READ_KEEPS, MOVE_KEEPS, 2026-12-24, both off)
+Keep, Remove, a note taken out and a new name are lists beside the song (`js/note-edit.js`), by time and written name. "Read the notes
+again" writes the strokes some ms later or earlier, so those lists named nothing any more: they were on the phone and did not count.
+Measured on 36 pairs of real readings of the same recording, as read and moved 2 half steps up and down (100 cases): of 1,907 choices
+whose stroke is in the new reading 698 were lost, with READ_KEEPS 3 (two strokes had become one), and none went to another note.
+- **READ_KEEPS** (`carryRead`): each choice goes to the same stroke of the sound, within 60 ms and 0.3 half step of the pitch heard; a new
+  name also to the only stroke of that moment. One without a stroke waits in `oudcoach.changed.<song>.upload.p1.read` for the next
+  reading. Keep / Remove answers from before build 931, written into the song itself, go along. A phone with no room: the new reading is
+  not saved, the song and the choices stay, "Save again" is offered.
+- **MOVE_KEEPS** (`saveMoved`): a move on the song page kept everything already (NOTE_CHANGE); a move on the upload's own screen started from
+  an old copy of the song. 40 chains of seven moves with choices between them: 97 of 990 lost, now 0.
+- On one phone: localStorage `oudcoach.readKeeps`, `oudcoach.moveKeeps`. The unit test is `tools/ci/unit/read-keeps.test.mjs`. Not on an iPhone.
+
 **Where the minutes go, and SAME_FAST (`js/same-fast.js`, `js/same-wasm.js`).** Over 50 uploads of build 937 (four at a time on a
 Mac): the reader 70 %, the second listening 20 %, its tremolos 10 %, opening, resampling and saving together 0.2 %. Inside the reader
 the CREPE voter, the FFT and the least squares were two thirds, in the second listening the FFT half. SAME_FAST does the same
