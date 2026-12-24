@@ -66,8 +66,10 @@ Mac, no real iPhone). Each fault found has one switch in `SAFE`; off = as before
 Mac): the reader 70 %, the second listening 20 %, its tremolos 10 %, opening, resampling and saving together 0.2 %. Inside the reader
 the CREPE voter, the FFT and the least squares were two thirds, in the second listening the FFT half. SAME_FAST does the same
 operations in the same order, so every bit of every result is the same (`tools/ci/unit/same-fast.test.mjs`, and
-`tools/lab/exam/same_reading.mjs SAME_FAST <recordings>` for whole readings), about 45 % less processor time for the reader on a 9 s
-clip. The WebAssembly part runs only in the workers (the page's security rule allows none on the page, and stays as it is); without it
+`tools/lab/exam/same_reading.mjs SAME_FAST <recordings>` for whole readings), One at a time in Chromium
+on a Mac, with every switch of this day on: a 22 s recording 26 -> 14 s, 50 s 36 -> 22 s, 115 s 186 -> 98 s (the clock is read every 2 s);
+peak memory 325 -> 321, 361 -> 351, 489 -> 470 MiB. The largest single cost was CREPE while naming the notes (69 of 186 s on the longest).
+The 18 test recordings with known notes give byte for byte the song, notes, levels and reading of build 937. The WebAssembly part runs only in the workers (the page's security rule allows none on the page, and stays as it is); without it
 (iOS before 16.4, Lockdown Mode) the JavaScript part gives the same bits, less quickly. No iPhone was measured.
 
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
