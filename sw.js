@@ -64,6 +64,7 @@ const ASSETS = [
   "js/melody.js",
   "js/media.js",
   "js/my-songs.js",
+  "js/repeat-flag.js",
   "js/upload-recovery.js",
   "js/upload-resume.js",
   "js/safe.js",

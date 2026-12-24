@@ -1,3 +1,4 @@
+import { REPEAT_FLAG, markRepeats } from './repeat-flag.js';
 import { RHYTHM, readRhythm } from './rhythm.js';
 import { regionPlayer } from './region-player.js';
 import { quietRepeats, forPractice } from './quiet-repeats.js';
@@ -440,6 +441,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
   }
   if (r.tremCut) r.tremolo.forEach((sp) => { if (sp.cut) { delete sp.way; delete sp.wayRating; } });
   if (r.tremolo && r.tremolo.some((sp) => sp.way)) { try { const { TREM_TRUE, tremTrue } = await import('./trem-true.js'); if (TREM_TRUE.ON) r.tremFalse = tremTrue(r, y22); } catch (e) { errors.push('tremolo check: ' + (e && e.message || e)); } }   // TREM_TRUE: a tremolo needs its picks
+  if (REPEAT_FLAG.ON) r.repeatFlag = markRepeats(r.notes);   // REPEAT_FLAG: 'r' says what the finished notes say
   await keep('trem');
   return true;
 }
