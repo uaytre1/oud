@@ -1,6 +1,7 @@
 import { createContrast } from './two-notes.js';
 import { forPractice } from './quiet-repeats.js';
 import { createInstrumentStudy } from './instrument.js';
+import { hintNotes } from './by-ear-core.js';
 import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
@@ -2358,7 +2359,8 @@ function renderEarHint() {
   box.hidden = !on; if (!on) return;
   const mq = song.id === 'maqamat' ? version.id : maqamOf(song);
   const mv = mq && SONGS.find((s) => s.id === 'maqamat')?.versions.find((v) => v.id === mq);
-  const notes = mv ? [...new Set([...mv.lines[0], ...mv.lines[1]])].map((k) => NOTES[k]).filter(Boolean)
+  const own = mv && SHOW.HOME_SCALE && song.id !== 'maqamat' ? hintNotes(song, SONGS.find((s) => s.id === 'maqamat'), mq, NOTES) : null;
+  const notes = own && own.length ? own : mv && !own ? [...new Set([...mv.lines[0], ...mv.lines[1]])].map((k) => NOTES[k]).filter(Boolean)
     : [...new Map(sectionNotes().map((n) => [n.midi, n])).values()].sort((x, y) => x.midi - y.midi);
   $('#earHintK').textContent = mq ? `${maybeMaqam(song) ? 'Possible' : 'From'} maqam ${MAQAM_NAME[mq]} ${MAQAM_AR[mq]}. Tap a note to hear it:` : 'Tap a note to hear it:';
   const row = $('#earHintNotes'); row.replaceChildren();

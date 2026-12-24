@@ -164,6 +164,8 @@ export function partsOf(n) {
 export const partAt = (n, i) => { const P = partsOf(n); return P.find(([a, b]) => i >= a && i < b) || P[P.length - 1]; };
 
 // ---- the echo game's key (critique B2: Nahawand on Sol was played on Do): the song's tonic from "Nahawand on Sol"
+import { SHOW } from './notes.js';
+const quarter = (m) => Math.round(m * 2) / 2;   // 51.3 (مي half-flat as played) is the quarter tone 51.5
 export const LETTERS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
 export function tonicOf(maqamText) {
   // TONIC_SIGN (2026-12-12, build-arabic.md: "on Si♭" was read as Si natural): the sign after the letter is kept
@@ -172,6 +174,12 @@ export function tonicOf(maqamText) {
   return LETTERS.includes(t) ? t + (m[2] === '#' ? '♯' : m[2]) : null;
 }
 export const letterOf = (note) => { const m = /^(Do|Re|Mi|Fa|Sol|La|Si)/.exec((note && note.name) || ''); return m ? m[1] : null; };
+/** the maqam's notes in the song's own key (HOME_SCALE): its version on that home when there is one, else the family's scale moved there */
+export function hintNotes(song, maq, family, notes) {
+  const t = tonicOf(song.maqam), exact = t && maq.versions.find((x) => x.id === `${family}-${t.toLowerCase()}`), v = exact || maq.versions.find((x) => x.id === family); if (!v) return [];
+  const keys = [...new Set([...v.lines[0], ...v.lines[1]])].filter((k) => notes[k]);
+  return exact || !t || notes[keys[0]].name.split(' ')[0] === t ? keys.map((k) => ({ ...notes[k], key: k })) : transposeScale(keys, notes, t);
+}
 // the scale `keys` (NOTES keys, the home note first) moved so its home note is `tonic` (a letter: 'Sol'), at or above the
 // scale's own home note; each step goes to the NOTES key at that pitch (within a sixth of a tone; quarter tones .3 / .5) with
 // the letter it moved to (فا♯ not صول♭). Returns note objects with their key; [] when a step has no key at that pitch.
@@ -186,8 +194,9 @@ export function transposeScale(keys, notes, tonic) {
   const out = [];
   for (const k of keys) {
     const n = notes[k], want = n.midi + shift, letter = LETTERS[(LETTERS.indexOf(letterOf(n)) + steps) % 7];
-    const near = all.filter(([, x]) => Math.abs(x.midi - want) <= 0.36 && !x.low).sort((a, b) => (letterOf(b[1]) === letter) - (letterOf(a[1]) === letter) || Math.abs(a[1].midi - want) - Math.abs(b[1].midi - want) || a[1].string - b[1].string);
-    const any = near.length ? near : all.filter(([, x]) => Math.abs(x.midi - want) <= 0.36).sort((a, b) => (letterOf(b[1]) === letter) - (letterOf(a[1]) === letter));
+    const fits = (x) => Math.abs(x.midi - want) <= 0.36 && (!SHOW.HOME_SCALE || Math.abs(first.midi - Math.round(first.midi)) > 0.01 || quarter(x.midi) === quarter(n.midi) + shift);
+    const near = all.filter(([, x]) => fits(x) && !x.low).sort((a, b) => (letterOf(b[1]) === letter) - (letterOf(a[1]) === letter) || Math.abs(a[1].midi - want) - Math.abs(b[1].midi - want) || a[1].string - b[1].string);
+    const any = near.length ? near : all.filter(([, x]) => fits(x)).sort((a, b) => (letterOf(b[1]) === letter) - (letterOf(a[1]) === letter));
     if (!any.length) return [];
     out.push({ ...any[0][1], key: any[0][0] });
   }

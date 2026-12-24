@@ -77,3 +77,17 @@ test('MAYBE: an unsure maqam is never written as sure', () => {
   assert.match(summaryLine(rec, 1), /possible Kurd on Re/);
   off('MAYBE', () => { assert.equal(plain(maqamSaid(s)), 'Kurd on ري'); assert.equal(familySaid(two), 'Kurd'); assert.ok(/is in Kurd/.test(say(s))); });
 });
+
+import { hintNotes, transposeScale, scaleKeys } from '../../../js/by-ear-core.js';
+import { SONGS } from '../../../js/library.js';
+test('HOME_SCALE: the ear hint offers the maqam on the song\'s own home; a moved scale never loses a quarter tone', () => {
+  const maq = SONGS.find((s) => s.id === 'maqamat'), hint = (m, f) => hintNotes({ maqam: m }, maq, f, NOTES).map((n) => plain(n.ar)).join(' ');
+  assert.equal(hint('Bayati on Sol', 'bayati'), 'صول لا½♭ سي♭ دو ري مي♭ فا صول');
+  assert.equal(hint('Bayati on Re', 'bayati'), 'ري مي½♭ فا صول لا سي♭ دو ري');
+  assert.equal(hint('Bayati on La', 'bayati'), 'لا سي½♭ دو ري مي♮ فا صول لا');
+  assert.equal(hint('Ajam on Si♭', 'ajam'), 'سي♭ دو ري مي♭ فا صول لا سي♭');
+  const rast = scaleKeys(maq.versions.find((v) => v.id === 'rast'));
+  assert.deepEqual(transposeScale(rast, NOTES, 'Re'), []);   // no key for دو½♯: before, a plain دو stood there
+  assert.equal(transposeScale(rast, NOTES, 'Sol').length, rast.length);
+  assert.ok(off('HOME_SCALE', () => transposeScale(rast, NOTES, 'Re')).length);
+});

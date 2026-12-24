@@ -123,7 +123,9 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 //   "high up the neck" for a note past the fourth finger, as the lesson does (it said "finger 4").
 // MAYBE: a maqam the reading was not sure of is never written as sure. The result card said "possible maqam", but the song's page,
 //   its scale card, the list, the lesson, the note sheet and the export then named it plainly.
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true };
+// HOME_SCALE: the maqam's notes offered in the by-ear lesson stand on the song's own home note (Bayati on صول showed the notes of
+//   Bayati on ري), and a scale moved to another home never loses a quarter tone (no key there: no scale, the song's own notes).
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
