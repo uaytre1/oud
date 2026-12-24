@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 956 | 2026-12-23 | Learned lines go with their notes when an upload is updated | TICKS_FOLLOW | restore/before-956 |
 | 955 | 2026-12-23 | Update the notes and Move the song keep your corrections | READ_KEEPS, MOVE_KEEPS | restore/before-955 |
 | 954 | 2026-12-23 | A short upload says Possible beside its maqam | SHOW.MAQAM_FEW | restore/before-954 |
 | 953 | 2026-12-23 | In time says Clean only when every note was right, and names the note that was not | CLEAN_TRUE | restore/before-953 |
