@@ -57,6 +57,7 @@ const ASSETS = [
   "js/lesson-view.js",
   "js/detector-worklet.js",
   "js/howto.js",
+  "js/glide.js",
   "js/icons.js",
   "js/lesson-plan.js",
   "js/library.js",

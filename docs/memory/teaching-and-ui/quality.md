@@ -76,12 +76,17 @@ Motion is for what carries meaning; ordinary menu work is calm. Every duration a
 **Music motion** (2026-12-14, the owner: "alive where the music is, quiet everywhere else"; `js/app.js` MUSIC_MOTION): only
 while a phrase plays (Listen, the whole song, ▶ Hear it), never on menus or buttons. The note now playing glows (a pearl
 glow rises at its onset and settles over `--m-slow`); the plucked string shakes from the finger to the body (2.4 px, damped,
-dying away with the note, 0.12-0.45 s); the finger dot slides from the last place to the next with the neck's own fret maths,
-leaving in the last 45% of the gap (0.2 s at most) and landing on the onset; the playing note's risha arrow strikes once
+dying away with the note, 0.12-0.45 s); the finger dot glides from the last place to the next (below); the playing note's risha arrow strikes once
 (`--m-pluck`). Timing rule: every phase is computed in the player's own frame from the audio clock (the time heard = the
 clock less the output delay, one frame ahead), never from a timer of its own. Reduce Motion: no shake, no slide, the note is
 lit as a plain colour. Test: `tools/lab/ui-tests/music-motion.cjs` (glow, shake and arrival within 30 ms of the sound at 1x
 and 0.6x; one dot at most; nothing left behind). These are the only motions while sound plays.
+**The finger dot** (2026-12-24, the owner: "the animation of the moving dot isn't smooth ... isn't clean"; `js/glide.js` DOT_GLIDE): ONE dot
+lives through the notes in Listen, Slowly and In time, in its own layer over the neck, moved by transform only on one sine curve: 0.2-0.42 s by
+distance, less between quick notes, landing about 0.03 s before the sound. Slowly: it leaves when the note was right. In time: it shows the next
+place right after a note. A line heard again (Start, Loop): it goes to the first place just before the first sound. Open string: the disc fades into the ring at the nut. The same place: it stays still. Never draw the dot anew.
+**A new round of the In time loop** (same day: "it just goes too fast into the melody"; RUN_UP): the lane is empty first, then the first note
+comes in from beyond the edge: whole beats, about 2.9 s, so 3.5-4.2 s from the end of the last note.
 Never: motion while sound plays or the mic listens (no screen transition, no toast slide), an endless animation on a
 screen he practises on, a bounce or overshoot on a press, anything with Reduce Motion on. iPhone shows :active only
 with a touch listener on the page (js/app.js "navigation", PRESS_TOUCH).

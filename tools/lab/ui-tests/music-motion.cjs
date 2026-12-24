@@ -4,19 +4,22 @@
 // less the output delay); one dot at most on the neck in every frame, none left behind after the end; Reduce Motion: no
 // shake, no slide, no glow animation, the playing note lit as a plain colour.
 //   PWMOD=<.../pw/node_modules/playwright> BASE=http://127.0.0.1:8996/ node tools/lab/ui-tests/music-motion.cjs [out.json]
+// LINE=13 SONG=shakwai measures one line instead of the whole song. Since 24 December the dot is its own layer (js/glide.js) and lands just before.
 // Frames are sampled with requestAnimationFrame, read just after the frame's callbacks (setTimeout 0), on the same clock.
 const { launch, BASE } = require('./lesson-lib.cjs');
 const fs = require('fs');
 const OUT = process.argv[2] || '';
 const LIMIT = 30;   // ms
+const EARLY = 90;   // DOT_GLIDE (js/glide.js): the dot lands a little before the sound (LAND and a frame or two), never after it
+const LINE = process.env.LINE || 'all', SONG = process.env.SONG || 'shakwai';   // LINE=13: one short line
 let fails = 0;
 const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); };
 const report = {};
 
 async function run(speed, reduce) {
-  const { b, ctx, p, log } = await launch({ vp: false, seed: { song: 'hob-eih', 'ver.hob-eih': 'main', 'mig.main': 1, listenSpeed: speed, loopListen: false, myOudPlayback: false } });
+  const { b, ctx, p, log } = await launch({ vp: false, seed: { song: SONG, listenSpeed: speed, loopListen: false, myOudPlayback: false } });
   if (reduce) await p.emulateMedia({ reducedMotion: 'reduce' });
-  await p.goto(BASE + '#/lesson/all/listen'); await p.waitForTimeout(1500);
+  await p.goto(BASE + `#/lesson/${LINE}/listen`); await p.waitForTimeout(1500);
   await p.evaluate(() => {
     window.__mm = []; window.__mmOn = true;
     const svgNum = (s) => +s;
@@ -26,14 +29,16 @@ async function run(speed, reduce) {
       if (c && window.__coach.player.playing) {
         const ac = c.ac, heard = ac.currentTime - Math.min(0.1, Math.max(0, ac.outputLatency || 0));
         const note = document.querySelector('#bigNote'), svg = document.querySelector('#neck svg');
-        const fd = svg && svg.querySelector('.fdot'), dot = fd && fd.querySelector('.dot'), vib = svg && svg.querySelector('.vib');
+        const nd = document.querySelector('#neck > .nd'), k0 = svg ? 340 / svg.getBoundingClientRect().width : 1, fd = svg && document.querySelector('#neck .fdot'), dot = fd && fd.querySelector('.dot'), vib = svg && svg.querySelector('.vib');
         let tx = 0, ty = 0; const tr = fd && fd.getAttribute('transform'); if (tr) { const m = tr.match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/); if (m) { tx = +m[1]; ty = +m[2]; } }
-        const dots = svg ? [...svg.querySelectorAll('.dot')].filter((d) => { const o = +(getComputedStyle(d).opacity) * +(d.closest('.fdot') ? (getComputedStyle(d.closest('.fdot')).opacity) : 1) * +(d.style.opacity || 1); return o > 0.05 && getComputedStyle(d).display !== 'none'; }).length : 0;
+        let at = null; if (nd && dot && +getComputedStyle(fd).opacity > 0.05) { const q = dot.getBoundingClientRect(), s0 = svg.getBoundingClientRect(); at = { x: (q.left + q.width / 2 - s0.left) * k0, y: (q.top + q.height / 2 - s0.top) * k0 }; }
+        const going = nd ? nd.getAnimations().some((a) => a.playState === 'running') : !!tr;
+        const dots = svg ? [...document.querySelectorAll('#neck .dot')].filter((d) => { const o = +(getComputedStyle(d).opacity) * +(d.closest('.fdot') ? (getComputedStyle(d.closest('.fdot')).opacity) : 1) * +(d.style.opacity || 1); return o > 0.05 && getComputedStyle(d).display !== 'none'; }).length : 0;
         const glow = note.getAnimations().find((a) => a.id === 'mm-glow' && a.playState === 'running');
         const rs = document.querySelector('#strip .chip.now .rs'), strike = rs && rs.getAnimations().some((a) => a.id === 'mm-strike');
         window.__mm.push({ heard, i: note.dataset.i != null ? +note.dataset.i : null, glow: !!glow, lit: note.classList.contains('lit'),
-          amp: vib ? +(vib.dataset.amp || 0) : null, x: dot ? svgNum(dot.getAttribute('cx')) + tx : null, y: dot ? svgNum(dot.getAttribute('cy')) + ty : null,
-          tr: !!tr, ghost: !!(svg && svg.querySelector('.mm-ghost')), dots, strike });
+          amp: vib ? +(vib.dataset.amp || 0) : null, x: nd ? at && at.x : dot ? svgNum(dot.getAttribute('cx')) + tx : null, y: nd ? at && at.y : dot ? svgNum(dot.getAttribute('cy')) + ty : null,
+          tr: going, ghost: !!(svg && svg.querySelector('.mm-ghost')), dots, strike });
       }
       requestAnimationFrame(() => setTimeout(sample, 0));
     };
@@ -95,7 +100,7 @@ function analyse(r, label) {
     check(a.stalls.length <= 3, `${speed}x at most 3 notes land on a stalled frame of the test machine (${a.stalls.length})`);
     check(a.glow.length + a.stalls.length >= a.notes - 1 && a.worst.glow <= LIMIT, `${speed}x glow onset within ${LIMIT} ms of the sound on ${a.glow.length}/${a.notes} notes (worst ${a.worst.glow} ms)`);
     check(a.shake.length + a.stalls.length >= a.notes - 1 && a.worst.shake <= LIMIT, `${speed}x string shake starts within ${LIMIT} ms on ${a.shake.length}/${a.notes} notes (worst ${a.worst.shake} ms)`);
-    check(a.arrive.length > 0 && a.arrive.length === a.moves && a.worst.arrive <= LIMIT, `${speed}x finger dot arrives within ${LIMIT} ms on ${a.arrive.length}/${a.moves} moves (worst ${a.worst.arrive} ms)`);
+    check(a.arrive.length > 0 && a.arrive.length === a.moves && a.arrive.every((x) => x <= LIMIT && x >= -EARLY), `${speed}x finger dot arrives at most ${EARLY} ms before and ${LIMIT} ms after the sound on ${a.arrive.length}/${a.moves} moves (worst ${a.worst.arrive} ms)`);
     check(a.moved >= a.moves * 0.9, `${speed}x the dot slides (seen part way before the onset) on ${a.moved}/${a.moves} moves`);
     check(a.dotsMax <= 1, `${speed}x never more than one finger dot on the neck (max ${a.dotsMax})`);
     check(!r.after.vib && !r.after.ghost && !r.after.tr, `${speed}x nothing left behind after the end (${JSON.stringify(r.after)})`);
@@ -111,6 +116,19 @@ function analyse(r, label) {
     check(!F.some((f) => f.glow || f.strike), 'reduce: no glow or arrow animation');
     check(lit > 0 && litOn === lit, `reduce: the playing note is lit as a plain colour (${litOn}/${lit} frames)`);
     check(!r.log.length, `reduce: no page errors${r.log.length ? ' ' + r.log.join(' | ') : ''}`);
+  }
+  {   // heard a second time (Listen's Loop): the dot is on the first place when the first note sounds, and does not turn round (24 December)
+    const { b, p, log } = await launch({ vp: false, seed: { song: SONG, listenSpeed: 0.75, loopListen: true, myOudPlayback: false } });
+    await p.goto(BASE + `#/lesson/${LINE === 'all' ? 1 : LINE}/listen`); await p.waitForTimeout(1500);
+    await p.evaluate(() => { const A = window.__ag = { home: null, far: 0, n: 0, away: 0 }; let t0 = 0, rounds = 0;
+      const at = () => { const s = document.querySelector('#neck svg').getBoundingClientRect(), k = 340 / s.width, e = [...document.querySelectorAll('#neck .nd .dot, #neck .nd .ring')].find((x) => +getComputedStyle(x.closest('.fdot') || x).opacity > 0.5), q = e.getBoundingClientRect(); return [(q.left + q.width / 2 - s.left) * k, (q.top + q.height / 2 - s.top) * k]; };
+      const f = () => { const pl = window.__coach.player, c = pl.clock; if (!A.home) A.home = at(); if (c && c.t0 !== t0) { t0 = c.t0; rounds++; if (rounds === 2) { const x = at(); A.away = Math.hypot(x[0] - A.home[0], x[1] - A.home[1]); } }
+        if (rounds === 2) { const el = c.ac.currentTime - (c.ac.outputLatency || 0) - t0; if (el >= 0 && el < 0.03) { const x = at(); A.n++; A.far = Math.max(A.far, Math.hypot(x[0] - A.home[0], x[1] - A.home[1])); } A.done = el > 0.1; }
+        requestAnimationFrame(() => setTimeout(f, 0)); }; f(); });
+    await p.click('#mainBtn'); await p.waitForFunction(() => window.__ag.done, null, { timeout: 40000, polling: 100 });
+    const g = report.again = await p.evaluate(() => window.__ag); await b.close();
+    check(g.n > 0 && g.far < 2, `second hearing: the dot is on the first note's place as it sounds (${g.far.toFixed(1)} px off in ${g.n} frames; it came from ${Math.round(g.away)} px away)`);
+    check(!log.length, `second hearing: no page errors${log.length ? ' ' + log.join(' | ') : ''}`);
   }
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(report, null, 1));
   console.log(fails ? `${fails} FAIL` : 'ALL PASS');
