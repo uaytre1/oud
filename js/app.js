@@ -4784,7 +4784,7 @@ if (DOZAN.STEP) {
   const said = { 440: ' · standard', 392: ' · 1 tone low' }, group = (name, list) => { const g = document.createElement('optgroup'); g.label = name; for (const hz of list) g.append(new Option(`A = ${hz} Hz${said[hz] || ''}`, hz)); select.append(g); };
   group('Common', REF_NEAR);
   group('Every hertz', Array.from({ length: REF_MAX - REF_MIN + 1 }, (_, k) => REF_MAX - k).filter((hz) => !REF_NEAR.includes(hz)));
-  const by = (k, sign, name) => { const b = el('button', '', sign); b.type = 'button'; b.dataset.refStep = k; b.setAttribute('aria-label', name); b.addEventListener('click', () => setRef(Math.max(REF_MIN, Math.min(REF_MAX, refHz() + k)))); return b; };
+  const by = (k, sign, name) => { const b = el('button', '', sign); b.type = 'button'; b.dataset.refStep = k; b.setAttribute('aria-label', name); b.addEventListener('click', () => { setRef(Math.max(REF_MIN, Math.min(REF_MAX, refHz() + k))); toast(`Tuning set to A = ${refHz()} Hz ✓`, 1500); }); return b; };
   bar.append(by(-1, '−', 'Lower by 1 hertz'), select, by(1, '+', 'Higher by 1 hertz')); row.append(label, bar);
   select.setAttribute('aria-label', 'Tuning pitch in hertz');
   select.value = String(refHz()); syncRefStep();
