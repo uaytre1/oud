@@ -73,12 +73,12 @@ export const latinName = (midi) => { const r = Math.round(midi); return LATIN[((
 const median = (a) => { const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 
 // ---------------------------------------------------------------- one frame
-const MIN_F = 55, MAX_F = 1100;                  // period search range (open strings are 73–262 Hz)
+const MIN_F = 55, MIN_F_LOW = 49, MAX_F = 1100;                  // period search range (open strings are 73–262 Hz; WHOLE: a low دو three half steps down is 55)
 const DEC_RATE = 12000;                          // YIN runs on a copy decimated to about this rate
 const WIN = 0.042;                               // integration window, seconds
 const geo = (sr) => {
   const D = Math.max(1, Math.round(sr / DEC_RATE)), fs = sr / D;
-  const tMax = Math.ceil(fs / MIN_F) + 2, tMin = Math.max(2, Math.floor(fs / MAX_F)), W = Math.round(WIN * fs);
+  const tMax = Math.ceil(fs / (TUNE_NEW.WHOLE ? MIN_F_LOW : MIN_F)) + 2, tMin = Math.max(2, Math.floor(fs / MAX_F)), W = Math.round(WIN * fs);
   return { D, fs, tMax, tMin, W, n: W + tMax + 2 };
 };
 /** Samples analyzeFrame needs (use an AnalyserNode with at least this fftSize). */
@@ -225,7 +225,7 @@ function refine(x, guess, D, Wf) {
 const VOTE_FROM = 0.03, ALONE = 15, OWN_EARLY = 0.06, LOOSE_AT = 0.16, CLOSE = 1.2, CLEAR = 0.15, SOLID = 0.08;
 const NEW_SURE = 0.7, NEW_LOUD = -2, OWN_PARTS = -10;   // PICK_AHEAD, a pick without a jump in loudness: how well the rest fits a string, how loud it is on that string's partials against what was carried on (dB)
 const OWN_AT = 0.16, OWN_LAST = 0.5, OWN_NEAR = 1, SOFT_NEAR = 1.2, CLICK_MIN = 9, CLICK_SURE = 16, JUMP_SURE = 14;   // s after the pick; semitones round the plucked pitch; dB above 2 kHz (twice); dB without a click
-const MAP_N = 1024, MAP_TOP = 1100, PICK_LO = 33, PICK_HI = 66.5, NEW_OVER = 3;
+const MAP_N = 1024, MAP_TOP = 1100, PICK_LO = 33, PICK_LOW = 31.5, PICK_HI = 66.5, NEW_OVER = 3;
 let tw = null;
 /** Power per bin (bins of sr / D / 1024 Hz up to 1.1 kHz) of the newest 1024 decimated samples. */
 export function soundMap(x, sr) {
@@ -258,7 +258,7 @@ export function newPick(map, pre, shift = 0, over = NEW_OVER) {
     return k ? u / Math.sqrt(k) / top : 0;
   };
   let m = 0, s = 0;
-  for (let q = PICK_LO; q <= PICK_HI; q += 0.1) { const v = score(q); if (v > s) { s = v; m = q; } }
+  for (let q = TUNE_NEW.WHOLE ? PICK_LOW : PICK_LO; q <= PICK_HI; q += 0.1) { const v = score(q); if (v > s) { s = v; m = q; } }
   return s > 0 ? { m, s, at: score } : null;
 }
 
@@ -329,23 +329,23 @@ function ownParts(map, m, R, shift = 0) {
 // ---- WHOLE: which string of THIS oud (24 December 2026)
 // On an oud that lies low one pitch fits two strings: string 3 at 2.8 half steps under its note is 2.2 over string 4. So the tuner keeps a few likely
 // stories of what it heard (which string stands where) and weighs every pluck in each of them. A string not heard yet is most likely near its note, or off
-// by as much as the others, sooner low than high (new strings sink). A string heard before is where it was, or on the way to its note; hardly ever away from it.
+// by as much as the others, sooner low than high (new strings sink). A string heard before is where it was, or on the way to its note; hardly ever away from it (a peg slips down, not up).
 // Strings keep their order. All pitches here are half steps at A = 440, so a change of A loses nothing. The numbers were set by thinking, not by a fit.
 const lap = (x, b) => Math.exp(-Math.abs(x) / b) / (2 * b);
 export const WHOLE_LOW = 450, WHOLE_HIGH = 300, WHOLE_OTHER = 0.3, WHOLE_CLEAR = 0.02;
 export class OudMemory {
   constructor(strings = []) { this.S = [...strings].sort((a, b) => a.midi - b.midi || a.n - b.n).filter((s, i, a) => !i || s.midi !== a[i - 1].midi); this.forget(); }
-  forget() { this.H = [{ w: 1, at: {}, g: [] }]; this.now = null; this.last = 0; }
+  forget() { this.H = [{ w: 1, at: {}, g: [], last: 0 }]; this.now = null; }
   /** A string not heard yet, d cents from its note; g: how far off the others were when first heard. */
   fresh(d, g) {
     if (d < -WHOLE_LOW || d > WHOLE_HIGH) return 0;
-    const wide = d < -350 ? 0.03 : 1, a = (0.65 * lap(d, 25) + wide * ((d <= 60 ? 0.2 / 410 : 0) + 0.15 / 650));
-    if (!g.length) return a; const m = median(g); return 0.6 * lap(d - m, 35) + 0.25 * lap(d - m, 120) + 0.15 * a;
+    const wide = d < -400 ? 0.03 : d > 60 ? 0.4 : 1, a = (0.65 * lap(d, 25) + wide * ((d <= 60 ? 0.2 * Math.exp(Math.min(0, d) / 200) / 260 : 0) + 0.15 / 650));
+    if (!g.length) return a; const m = median(g); return 0.6 * lap(d - m, 35) + 0.25 * lap(d - m, 120) * (d > 100 && d > m ? 0.3 : 1) + 0.15 * a;
   }
   /** A string heard before: moved by d cents, its way to the note was `way` cents. */
   moved(d, way) {
     const on = way ? d * Math.sign(way) : 0, L = Math.abs(way) + 30;   /* on: cents towards the note */
-    return 0.6 * lap(d, 12) + (on > 0 ? 0.35 * (on <= L ? 1 / (L + 80) : Math.exp(-(on - L) / 80) / (L + 80)) : 0) + 0.02 * lap(d, 150);
+    return 0.6 * lap(d, 12) + (on > 0 ? 0.35 * (on <= L ? 1 / (L + 80) : Math.exp(-(on - L) / 50) / (L + 80)) : 0) + (d > 0 ? 0.01 : 0.02) * lap(d, 150);
   }
   /** Every story with this pluck in it. m: half steps against the chosen A, shift: that A. */
   tell_(m, shift, told, like) {
@@ -354,7 +354,7 @@ export class OudMemory {
       if (told && s.n !== told) continue;
       const p = h.at[s.n], d = (m - s.midi) * 100; let w = p == null ? this.fresh(d, h.g) : this.moved((abs - p) * 100, (s.midi + shift - p) * 100);
       if (told && !(w > 1e-9)) w = 1e-9;
-      if (this.last === s.n) w *= 3; if (like === s.n) w *= 6;
+      if (h.last === s.n && p != null && Math.abs(abs - p) < 3) w *= 3; if (like === s.n) w *= 6;
       for (const o of this.S) if (o !== s && h.at[o.n] != null && (o.midi < s.midi ? h.at[o.n] > abs + 0.3 : h.at[o.n] < abs - 0.3)) w *= 0.02;
       if (w > 1e-9) out.push({ w: w * h.w, h, s, d });
     }
@@ -372,10 +372,10 @@ export class OudMemory {
     const N = this.now; this.now = null;
     if (N && N.ok) {
       const by = new Map(); for (const x of this.tell_(N.m - N.shift, N.shift, N.told, N.like)) {
-        const at = { ...x.h.at, [x.s.n]: N.end }, g = x.h.at[x.s.n] == null ? [...x.h.g, x.d] : x.h.g, k = this.S.map((s) => (at[s.n] == null ? '' : at[s.n].toFixed(2))).join(), o = by.get(k);
-        if (o) o.w += x.w; else by.set(k, { w: x.w, at, g });
+        const at = { ...x.h.at, [x.s.n]: N.end }, g = x.h.at[x.s.n] == null ? [...x.h.g, x.d] : x.h.g, k = x.s.n + '|' + this.S.map((s) => (at[s.n] == null ? '' : at[s.n].toFixed(2))).join(), o = by.get(k);
+        if (o) o.w += x.w; else by.set(k, { w: x.w, at, g, last: x.s.n });
       }
-      const L = [...by.values()].sort((a, b) => b.w - a.w).slice(0, 40), sum = L.reduce((a, x) => a + x.w, 0); if (sum > 0) { L.forEach((x) => { x.w /= sum; }); this.H = L.filter((x) => x.w > 1e-6); } this.last = N.n;
+      const L = [...by.values()].sort((a, b) => b.w - a.w).slice(0, 40), sum = L.reduce((a, x) => a + x.w, 0); if (sum > 0) { L.forEach((x) => { x.w /= sum; }); this.H = L.filter((x) => x.w > 1e-6); }
     }
     this.now = { m: m + shift, end: m + shift, shift, n, told: 0, like, ok: false }; this.look();
   }
@@ -641,7 +641,8 @@ export class StringTracker {
         this.soft = null;
         const N = this.above(fr, t, S.ahead), P = N ? this.pickOf(N.rest, N.was, null, AH.KEEP) : this.pickOf(fr.map, S.pre), last = this.own ? this.own.n : this.cur ? this.cur.n : 0;
         const own = N && P ? Math.min(anew(N, P.m, REF_SHIFT), S.early ? anew(S.early, P.m, REF_SHIFT) : 0) : 0, same = !!P && P.n === last;   /* a wrong prediction starts small and grows, a new pluck is there from the first moment */
-        if (P && P.n && P.strong && P.dev <= SOFT_NEAR && (N ? P.s >= NEW_SURE && own >= NEW_LOUD : !same || S.up > 2.5)) { this.ahead = S.ahead; this.lastPick = S.t; this.pre = S.pre; this.preDb = S.db; this.own = null; this.softOwn = P; return true; }
+        const part = !!P && !!this.own && P.dev > 0.4 && [12, 19, 24].some((d) => Math.abs(P.m - this.own.m - d) <= 0.5);   /* a partial of the string that rings, and no string stands there */
+        if (P && P.n && P.strong && !part && P.dev <= SOFT_NEAR && (N ? P.s >= NEW_SURE && own >= NEW_LOUD : !same || S.up > 2.5)) { this.ahead = S.ahead; this.lastPick = S.t; this.pre = S.pre; this.preDb = S.db; this.own = null; this.softOwn = P; return true; }
       }
     }
     return false;
