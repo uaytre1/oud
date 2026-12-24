@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 949 | 2026-12-23 | The six songs: shorter lines that end at rests, 14 corrected notes | PHRASE_LINES.ON, SONG_MEND.ON | restore/before-949 |
 | 948 | 2026-12-23 | An uploaded song's maqam is called sure only when two separate checks agree | MAQAM_SURE.ON | restore/before-948 |
 | 947 | 2026-12-23 | Three new ear exercises: Find the قفلة, Spot the change, Finish the melody | EAR_STUDY | restore/before-947 |
 | 946 | 2026-12-23 | Count to eight ticks three times before each new round | RISHA_LADDER.REST | restore/before-946 |
