@@ -19,7 +19,7 @@ const { readRhythm2, RHYTHM_2, rhythmSaid } = await import('../../../js/rhythm.j
 const built = (P, gaps, { db = [], low = [], rounds = 50 } = {}) => {
   const sum = gaps.reduce((a, b) => a + b, 0), strokes = [], notes = [], levels = []; let t = 0.1, k = 0;
   for (let r = 0; r < rounds; r++) gaps.forEach((g, i) => { const at = +(t + (((k * 37) % 7) - 3) * 0.003).toFixed(4); strokes.push(at); notes.push([at, low[i] ? 'laL' : 'la']); levels.push(-20 + (db[i] || 0) + (((k++ * 11) % 5) - 2) * 0.5); t += (P * g) / sum; });
-  return readRhythm2(strokes, { notes, levels });
+  return readRhythm2(strokes, { notes, levels, MAQSUM2: true });
 };
 test('RHYTHM_2 عربي: 29, 29, 21, 21 % of the round and a soft up stroke, whatever stroke it starts on', () => {
   for (const [gaps, db] of [[[29, 29, 21, 21], [0, 1, -1, -5]], [[22, 20, 29, 29], [0, -4, 2, 3]], [[30, 20, 20, 30], [0, 0, -3, 2]]]) for (const P of [0.74, 0.95, 1.1]) assert.equal(built(P, gaps, { db }).name, 'arabi', gaps.join() + ' ' + P);
@@ -31,6 +31,7 @@ test('RHYTHM_2 three strokes a beat, even strokes and a tremolo in the round are
   for (const [P, gaps, risha] of [[0.5, [4, 3, 3], 'three'], [0.8, [1, 1, 1, 1], 'even'], [0.95, [1, 1, 1, 1, 3, 3], 'five']]) { const r = built(P, gaps, { db: [0, -2, 0, -3] }); assert.equal(r.name, null); assert.equal(r.risha, risha); }
 });
 test('RHYTHM_2 مقسوم needs its two low strokes; the same gaps with others low get no name', () => {
+  assert.equal(RHYTHM_2.MAQSUM2, false);
   assert.equal(built(1.6, [1, 2, 1, 2, 2], { low: [1, 0, 0, 1, 0], rounds: 30 }).name, 'maqsum');
   for (const low of [[], [1, 1, 0, 1, 0], [1, 0, 1, 1, 0]]) assert.equal(built(1.6, [1, 2, 1, 2, 2], { low, rounds: 30 }).name, null);
 });

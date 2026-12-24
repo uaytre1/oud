@@ -257,7 +257,7 @@
  "repick.js BURSTS.WRITE": true,
  "rhythm.js RHYTHM.ON": true,
  "rhythm.js RHYTHM_2.ON": false,
- "rhythm.js RHYTHM_2.MAQSUM2": true,
+ "rhythm.js RHYTHM_2.MAQSUM2": false,
  "rhythm.js RHYTHM_2.EVEN_SAY": true,
  "risha-ladder.js RISHA_LADDER.ON": true,
  "shade-run.js SHADE_RUN.ON": true,

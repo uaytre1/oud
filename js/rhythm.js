@@ -56,7 +56,7 @@ export function readRhythm(strokes, opt = RHYTHM) {
    THE LIGHT STROKE: the round of عربي is also the round of جورجينا (3-2-2-3 of ten), so the gaps alone never name it. In عربي the stroke between the two short
    gaps is the up stroke and the softest of the four; so the name is given only when that stroke is softer than the mean of the others, and than EACH of
    them, by the notes' own levels (LIGHT, LIGHT_GAP). Otherwise only what is true of both is said: four strokes a round, long, long, short, short.
-   مقسوم (MAQSUM2): its round of gaps (1-2-1-2-2 of eight) is the best of all rounds in every window, AND the low string falls on its two دم, the first and
+   مقسوم (MAQSUM2, off: only one real recording of it, the one the rule was built on; it needs two more that a person has named): its round of gaps (1-2-1-2-2 of eight) is the best of all rounds in every window, AND the low string falls on its two دم, the first and
    the fourth stroke, and on no other; بلدي and سعيدي have the same gaps with other low strokes and stay without a name.
    NOT NAMED ON PURPOSE, only described: three strokes a beat (شعبي and نقازي are both played so, at the same speed), four quick strokes and two slow ones (عربي with
    a tremolo in it, or the five-stroke risha), even strokes (EVEN_SAY: رومبا, an exercise, or عربي played evenly). */
@@ -66,7 +66,7 @@ export const RHYTHM_2 = {
   FIT: 0.3, SAME: 0.1, LEAD: 6, FILL: 0.5, NEAR: 0.045, WINDOWS: 3, COVER: 0.34, SHARE: 0.6,
   BEND: 0.12, STIFF: 60, REACH: 0.09,   /* the chain of rounds: how far one round may leave the speed of its moment, what that costs, how near a stroke must be to its place */
   LIGHT: -1.5, LIGHT_N: 8, LIGHT_GAP: 1, LIGHT_SE: 3,   /* the accent: dB under the round's other strokes, in how many rounds at least; dB under each of them; and how many times its own error */
-  MAQSUM2: true, MQ_LEAD: 3, MQ_LOW: 0.4, MQ_OFF: 0.2, MQ_N: 6,   /* مقسوم: how far its round leads, the low string on its two دم at least, on each other stroke at most, rounds at least */
+  MAQSUM2: false, MQ_LEAD: 3, MQ_LOW: 0.4, MQ_OFF: 0.2, MQ_N: 6,   /* مقسوم: how far its round leads, the low string on its two دم at least, on each other stroke at most, rounds at least */
   EVEN_SAY: true, EVEN_FILL: 0.8,   /* even strokes: how full the row must be */
   LOW: 5,   /* a low note: half steps under the middle of the round's others */
 };
@@ -107,7 +107,9 @@ function circle(memo, i, P, o) {
     for (const p of pos) { let d = Math.abs((b + 0.5) / B - p); if (d > 0.5) d = 1 - d; v += Math.exp(-0.5 * (d / s) ** 2); }
     g[b] = g[b + B] = Math.log(o.EPS + (1 - o.EPS) * k * v);
   }
-  const c = { g, B };
+  const top = new Float64Array(B * 2);   /* the best of four neighbouring starts: a quick way to pass over the ones that cannot win */
+  for (let b = 0; b < B; b++) top[b] = top[b + B] = Math.max(g[b], g[(b + B * 2 - 2) % B], g[(b + B * 2 - 4) % B], g[(b + B * 2 - 6) % B]);
+  const c = { g, top, B };
   memo.set(key, c);
   return c;
 }
@@ -116,12 +118,17 @@ function bestRound(memo, x, id, o, lo = 0, hi = Infinity) {
   const n = x.length, u = new Int32Array(n);
   let top = { s: -Infinity };
   const at = (i, P) => {
-    const { g, B } = circle(memo, i, P, o);
+    const { g, top: most, B } = circle(memo, i, P, o);
     for (let k = 0; k < n; k++) u[k] = Math.floor(((x[k] / P) % 1) * B) + B;
-    for (let ph = 0; ph < B; ph += 2) {
+    for (let from = 0; from < B; from += 8) {
       let s = 0;
-      for (let k = 0; k < n; k++) s += g[u[k] - ph];
-      if (s > top.s) top = { s, P, i, ph: ph / B };
+      for (let k = 0; k < n; k++) s += most[u[k] - from];
+      if (s + 1e-6 < top.s) continue;   /* none of these four starts can be better */
+      for (let ph = from; ph < from + 8 && ph < B; ph += 2) {
+        s = 0;
+        for (let k = 0; k < n; k++) s += g[u[k] - ph];
+        if (s > top.s) top = { s, P, i, ph: ph / B };
+      }
     }
   };
   ROUNDS.forEach((r, i) => { if (r.id === id) for (let P = Math.max(lo, r.lo); P <= Math.min(hi, r.hi); P *= 1 + o.STEP) at(i, P); });
