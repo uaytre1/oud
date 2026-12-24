@@ -416,7 +416,7 @@ def standing_rules():
 
 # ---- The night page (owner, 2026-12-25: "I'm scared it will ... forget the stuff"). One page on disk holds the night; the chat that
 # writes it runs it. It comes back after the chat was shortened, and that chat is not let go while goals are open. Other chats are left alone.
-NIGHT_OWNER = STATE_DIR / 'night-owner'
+NIGHT_OWNER = pathlib.Path(os.environ['OUD_TONIGHT']).parent / 'night-owner' if os.environ.get('OUD_TONIGHT') else STATE_DIR / 'night-owner'   # a test page has its own owner file, never the real one
 
 
 def night_page():
@@ -442,11 +442,15 @@ def is_night_chat(skey):
 
 
 def night_by_shell(p, skey):
-    """A chat that switches the night on with a shell command (sed, python) runs it too, not only one that used the Edit tool."""
+    """A chat that switches the night on with a shell command (sed, python) runs it too, not only one that used the Edit tool.
+    It never takes the night from another chat that claimed it in the last 14 hours: a chat that only looks at the page did that on 2026-12-25."""
     try:
-        cmd = str((p.get('tool_input') or {}).get('command') or '')
-        if 'TONIGHT.md' in cmd and re.search(r'>|\bsed\b.*-i|write|tee|perl|\b(cp|mv)\b', cmd) and night()[0] and time.time() - night_page().stat().st_mtime < 60:
-            NIGHT_OWNER.write_text(skey, encoding='utf-8')
+        cmd = re.sub(r'[0-9&]?>+ *(/dev/null|&[0-9])', ' ', str((p.get('tool_input') or {}).get('command') or ''))
+        if 'TONIGHT.md' not in cmd or not re.search(r'>|\bsed\b.*-i|write|tee|perl|\b(cp|mv)\b', cmd) or not night()[0] or time.time() - night_page().stat().st_mtime > 60:
+            return
+        if NIGHT_OWNER.exists() and not is_night_chat(skey) and time.time() - NIGHT_OWNER.stat().st_mtime < 14 * 3600:
+            return
+        NIGHT_OWNER.write_text(skey, encoding='utf-8')
     except Exception:
         pass
 
