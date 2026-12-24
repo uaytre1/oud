@@ -29,6 +29,7 @@ Private investigation only. No change to the published build. Upload interruptio
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
 - Design guide for every agent, `docs/memory/teaching-and-ui/design-words.md`: the owner's words (simple, professional, not flat ...) as exact changes, a tool screen apart from a show page, signs of AI, movement. Scores out of 10: `docs/memory/teaching-and-ui/critic-standard.md` (SCREENS 6.4 and 6.6; seven areas untried). Keyword detection unchanged on 136 test messages.
+- Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
 ## Live now: build 2026-12-23.959 (Claude, live since 25 December 2026, 02:38)
