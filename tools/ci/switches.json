@@ -131,6 +131,8 @@
  "lesson-view.js LESSON_VIEW": false,
  "library.js SONG_SET.NEW": true,
  "library.js SIMPLE_XN.ON": true,
+ "library.js SONG_MEND.ON": true,
+ "library.js PHRASE_LINES.ON": true,
  "library.js TREM_GROUP": true,
  "library.js TREM_SHOW": true,
  "library.js LEVEL_SOFT": true,
