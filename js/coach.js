@@ -4,6 +4,7 @@
 // (improvise in a maqam, the neck shows what is inside it), Tremolo meter (picks per second and evenness).
 // The lesson's note judging is not touched: these screens read the same Listener.
 import { maqamLabel, SHOW, homePcOf } from './notes.js';
+import { DOZAN, recordingFits } from './ref-tuning.js';
 import { micWhy } from './audio.js';   // MIC_WHY (site review R1 F6)
 export function createCoach(d) {
   const { $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
@@ -223,7 +224,7 @@ export function createCoach(d) {
       const { real } = ctx(), base = P[0].t, last = P[P.length - 1];
       const dur = last.t - base + Math.min(1.1, last.dur || 0.6);
       const done = () => { if (this.state !== 'call') return; this.state = 'respond'; this.quietUntil = audioCtx().currentTime + 0.45; this.draw('Play it back.', ''); this.later(() => this.judge(true), 9000); };
-      if (real && real.loaded) {
+      if (real && real.loaded && !(DOZAN.PLAY_SET && !recordingFits(ctx().version, refHz()))) {   /* DOZAN.PLAY_SET: asked and answered in one tuning */
         real.playNotes(P, 1, done);
         this.later(done, (dur + 1.2) * 1000);          // safety: if the video never reports its end
       } else {

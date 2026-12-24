@@ -10,7 +10,8 @@
 import { nameOf, NOTES, TUNING_PRESETS_6, STRING5_OPTIONS, STRING6_OPTIONS } from './notes.js';
 import { analyzeFrame, frameSize, hzToMidi, latinName, IN_TUNE, StringTracker } from './tuner.js';
 import { loadPlucks, playPlucks, plucksReady } from './plucks.js';
-import { micWhy } from './audio.js';   // MIC_WHY: one wording for every mic failure (review T4)
+import { DOZAN, inSet } from './ref-tuning.js';
+import { micWhy, refHz } from './audio.js';   // MIC_WHY: one wording for every mic failure (review T4)
 
 const OUT_SR = 32000;          // 32 kHz mono 16-bit PCM WAV (clean, compact, matches oud-sound.md)
 const PREROLL_S = 0.12;        // keep 120 ms before onset so pick attack is never clipped
@@ -479,11 +480,13 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   }
 
   // Pick the YIN candidate closest to targetMidi (handles 2nd/3rd harmonics on low strings cleanly)
+  // DOZAN.REC_SET: the step's note is a note of an oud tuned to the set A; hzToMidi counts from 440
+  const heardAt = (f) => (DOZAN.REC_SET ? inSet(hzToMidi(f), refHz()) : hzToMidi(f));
   function pickCandidate(cands, targetMidi) {
     if (!cands || !cands.length) return null;
     let best = null, bestDist = 1e9;
     for (const c of cands) {
-      const m = hzToMidi(c.f);
+      const m = heardAt(c.f);
       const dist = Math.abs(m - targetMidi);
       if (dist < bestDist) { bestDist = dist; best = { midi: m, dist, d: c.d, k: c.k }; }
     }
@@ -590,7 +593,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       if (fr.cands.length && fr.clarity > 0.45) {
         const near = pickCandidate(fr.cands, step.midi);
         if (near) cap.midis.push(near.midi);
-        const top = hzToMidi(fr.cands[0].f);
+        const top = heardAt(fr.cands[0].f);
         cap.allMidis.push(top);
       }
     }
@@ -609,7 +612,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       const tol = step.finger === 0 ? OPEN_TOL : step.halfFlat ? HF_TOL : FINGER_TOL;
       if (Math.abs(cents) <= tol) {
         cap.passed = true;
-        cap.measuredMidi = +med.toFixed(3);
+        cap.measuredMidi = +(DOZAN.REC_SET ? med + hzToMidi(refHz()) - 69 : med).toFixed(3);   /* the sample's real pitch, counted from 440 */
         cap.cents = cents;
         setStatus('ok', `✓ Great (${cents > 0 ? '+' : ''}${cents}¢) — let ring`);
       } else {
@@ -661,6 +664,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
           targetMidi: step.midi,
           measuredMidi: cap.measuredMidi ?? null,
           cents: cap.cents ?? null,
+          ...(DOZAN.REC_SET ? { refHz: refHz() } : {}),
           peakDb: Math.round(cap.peakDb * 10) / 10,
           sampleRate: OUT_SR,
           durationS: +(full.length / sr).toFixed(2),
