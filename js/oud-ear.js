@@ -220,7 +220,7 @@ export class OudEar {
   constructor(rate = 48000, { judge = JUDGE, loudAt = -40, softAt = -52, log = null, profile = null, auto = EAR_AUTO, on = false } = {}) { this.auto = auto; this.on = on; this.open = on; this.judge = judge; this.known = new Profile(profile); this.loudAt = loudAt; this.softAt = softAt; this.log = log; this.want = []; this.rate = rate; this.reset(rate); }
   reset(rate = this.rate) { this.rate = rate; this.E = new Looks(rate); this.past = new Map(); this.told = []; this.last = -1; this.D = STAGES.map(() => []); this.said = []; this.clicks = []; this.noise = DECOYS.map((m) => new Track(this.E, m, 0)); this.now = 0; this.trust = []; this.others = []; this.votes = new Map(); this.levels = []; this.open = this.on || (this.auto && this.open); this.known.tell(this.E); }   // a room that was loud a moment ago still is: it closes by itself
   // the "Noisy room" switch in Settings: open at once and for as long as it is on
-  button(on) { if (this.on && !on) { this.open = false; this.levels = []; } this.on = !!on; if (on) this.open = true; return this; }
+  button(on) { if (this.on && !on) { this._shut(); this.levels = []; } this.on = !!on; if (on) this.open = true; return this; }
   // The room, for the ear that opens by itself. Its learned floor (120-2500 Hz) must stay over OPEN for 8 s without one dip: a fan, a
   // television, a singer do that, his own ringing strings and a loud word do not. Measured: none of his 54 quiet takes ever opens it (the
   // highest reaches -42), a fan 12 dB under his pluck does. It closes after 6 s under SHUT. A phone that hears louder than his asks for more
@@ -229,8 +229,9 @@ export class OudEar {
     const over = (secs) => q[0][0] <= this.now - secs + .3 && q.filter((v) => v[0] >= this.now - secs);
     if (this.on) this.open = true; else if (!this.auto) this.open = false;
     else if (!this.open) { const w = over(LONG); if (w && w.every((v) => v[1] > OPEN)) this.open = true; }
-    else { const w = over(STILL); if (w && w.every((v) => v[1] < SHUT)) { this.open = false; this.past.clear(); this.D = STAGES.map(() => []); this.noise = DECOYS.map((m) => new Track(this.E, m, 0)); } }
+    else { const w = over(STILL); if (w && w.every((v) => v[1] < SHUT)) this._shut(); }
   }
+  _shut() { this.open = false; this.past.clear(); this.D = STAGES.map(() => []); this.noise = DECOYS.map((m) => new Track(this.E, m, 0)); }   // what was half heard is over
   // A knock on the wood: it came with a click and nothing is left of it 60 to 150 ms later. A plucked string rings on (his plucks lose 11 dB
   // at most in a quiet room, knocks 16 in the middle and up to 40). The end of a string he damps has no click, so it is not meant
   // buf, end = the newest sound and the audio clock at its end
