@@ -6,7 +6,7 @@ An item is ticked only when it is live and checked. Newest state in brackets.
 2. [ ] **The app listens in the tuning that is set** (A in single Hz, the string set): lessons, By ear, call and response, the coach, playback. (claimed: claude 2026-12-24)
 3. [ ] **The free tuner never ignores a real string**, reads without lag, and never goes deaf; the noise filter only light. (claimed: claude 2026-12-24)
 4. [ ] **Uploads right**: no wrong names, no wrong maqam, no invented notes; then tremolos and fast strokes. First case: four clips of one song came out in four maqams. (claimed: claude 2026-12-24)
-5. [ ] **The count to eight** in Practice (claude/training-1224, built, waits for release). (claimed: claude 2026-12-24)
+5. [x] **The count to eight** in Practice (build 940).
 6. [ ] **ChatGPT's work into the app**: By ear exercises (starting note, cadence, comparison, melody by heart), tuning by 1 Hz (origin/astra/reference-step); Moves and Focus views (origin/astra/lesson-lab-v5) as a choice. (claimed: claude 2026-12-24)
 7. [ ] The rest of what ChatGPT asked for: a table of done / not done, then one by one.
 8. [ ] The picking training built from the lessons: open strings, one string, two strings, joined, then a maqam and a song.

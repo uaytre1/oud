@@ -19,7 +19,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.939 (Claude, live since 24 December 2026, 15:55)
+## Live now: build 2026-12-23.940 (Claude, live since 24 December 2026, 18:00)
+- New in 940: **the count to eight in Practice** (`RISHA_LADDER`, js/risha-ladder.js, #/eight): several strokes on every count out, one on every count back; note, string and finger shown. Tested: 70 of 70 page checks in Chromium and WebKit, 219 live strokes with 0 lost, release checks, 400 unit tests, the update from 939. Not tested: a real phone or oud; three maqams' sound. Known: Practice is a little longer on small phones.
+- To go back: RISHA_LADDER.ON false or restore/before-940 (build 939).
+- Next: S and F labels on every screen, the app listening in the set tuning, By ear exercises (lanes sf, dozan, byear); the free tuner.
+
+## Before it: build 2026-12-23.939 (Claude, live 24 December 2026, 15:55)
 - New in 939: **six songs the owner picked take the place of the four older ones** (`SONG_SET.NEW`, js/library.js): شكواي للي يفتهم, أحبك ليه أنا مدري, دمعة حزن, وحشتيني, حب من تحب, يا أهل العشق الحقيقي. Notes only, no recordings. Table and what was left out: `docs/memory/songs-and-audio/songs.md`.
 - New in 938 (15:44): **names, strings and finger places agree on every screen; an unsure note shows "?", an unsure maqam says "Possible"** (`SHOW`, js/notes.js).
 - Tested 939: every song opened in Listen, Slowly, In time and By ear at phone size, no page errors; a phone that remembered an old song; the release checks, 381 unit tests, the update from 938, public files compared.
