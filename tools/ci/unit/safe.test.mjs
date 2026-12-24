@@ -1,0 +1,97 @@
+// SAFE (js/safe.js): an upload is never lost, never doubled, never silent. The real upload screen (js/my-songs.js
+// createUpload) runs here on a small made page: only the browser's own parts (the page, the sound decoder, the worker, the
+// database) are stand-ins, so each test is red when its switch is off.
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+// ---- the stand-ins
+class El {
+  constructor(tag = 'div') { this.tag = tag; this.kids = []; this.attrs = {}; this.on = {}; this.style = {}; this.dataset = {}; this.hidden = false; this.text = ''; this.className = ''; this.isConnected = true;
+    const set = new Set(); this.classList = { add: (...x) => x.forEach((y) => set.add(y)), remove: (...x) => x.forEach((y) => set.delete(y)), toggle: (x, on) => (on ? set.add(x) : set.delete(x)), contains: (x) => set.has(x), replace() {} }; }
+  append(...x) { this.kids.push(...x); } replaceWith() {} setAttribute(k, v) { this.attrs[k] = v; } removeAttribute(k) { delete this.attrs[k]; } getAttribute(k) { return this.attrs[k] ?? null; }
+  addEventListener(k, f) { (this.on[k] ||= []).push(f); } contains() { return false; } focus() {} querySelector() { return null; } querySelectorAll() { return []; }
+  set innerHTML(v) { this.kids = []; this.text = String(v).replace(/<[^>]*>/g, ' '); } get innerHTML() { return this.text; }
+  set textContent(v) { this.text = String(v); this.kids = []; } get textContent() { return this.text + this.kids.map((k) => ' ' + (k.textContent ?? k)).join(''); }
+  all() { return [this, ...this.kids.flatMap((k) => (k.all ? k.all() : []))]; }
+  async click() { for (const f of this.on.click || []) await f({}); }
+}
+const memStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
+// a very small IndexedDB: enough for js/my-songs.js, js/media.js, js/takes.js and js/upload-resume.js
+export const db = { stores: new Map(), refuse: null, late: 0 };
+const later = (f) => setTimeout(f, 0);
+const idb = { open(name) {
+  const q = {}; later(() => {
+    if (db.refuse === 'open') { q.error = new DOMException('A mutation operation was attempted', 'InvalidStateError'); q.onerror?.(); return; }
+    const mk = (s) => { const k = name + '/' + s; if (!db.stores.has(k)) db.stores.set(k, new Map()); return db.stores.get(k); };
+    q.result = { createObjectStore: (s) => mk(s), close() {}, transaction(s) {
+      const t = { error: null }, data = mk(s), undo = new Map(data); let open = 0, dead = false;
+      const abort = (e) => { if (dead) return; dead = true; data.clear(); undo.forEach((v, k) => data.set(k, v)); t.error = e || null; later(() => t.onabort?.()); };
+      const req = (f, wait = 0) => { open++; const r = {}; setTimeout(() => { if (dead) return; r.result = f(); r.onsuccess?.({ target: r }); open--; later(() => { if (!open && !dead) { dead = true; t.oncomplete?.(); } }); }, wait); return r; };
+      const key = (v, k) => k ?? v.id ?? v.key, str = (k) => (Array.isArray(k) ? JSON.stringify(k) : k);
+      const put = (v, k) => { if (db.refuse === 'songs' && s === 'songs') { const e = new DOMException('Encountered full disk while opening backing store', 'QuotaExceededError'); throw e; } if (db.refuse === 'abort') { req(() => 0); later(() => abort(null)); return {}; } return req(() => { data.set(str(key(v, k)), structuredClone(v)); }); };
+      const store = { transaction: { abort }, put, add: put, get: (k) => req(() => data.get(str(k))), getKey: (k) => req(() => (data.has(str(k)) ? k : undefined)), getAll: () => req(() => [...data.values()], s === 'songs' ? db.late : 0), delete: (k) => req(() => data.delete(str(k))), clear: () => req(() => data.clear()), count: () => req(() => data.size), openCursor: () => { if (db.refuse === 'read') throw new DOMException('Connection to Indexed Database server lost', 'UnknownError'); const L = [...data.values()]; let i = 0; const r = {}; const step = () => { open++; setTimeout(() => { r.result = i < L.length ? { value: L[i++], continue: step } : null; r.onsuccess?.({ target: r }); open--; later(() => { if (!open && !dead) { dead = true; t.oncomplete?.(); } }); }, 0); }; step(); return r; } };
+      t.objectStore = () => store; t.abort = () => abort(null); return t;
+    } };
+    q.onupgradeneeded?.(); q.onsuccess?.();
+  }); return q;
+} };
+// locks as the browser's: exclusive, in order of asking, given back when the holder's promise ends
+const held = new Map(), queue = new Map();
+const locks = { request(name, opt, fn) { if (typeof opt === 'function') { fn = opt; opt = {}; }
+  return new Promise((res, rej) => { const go = () => { let r; try { r = fn({ name }); } catch (e) { rej(e); return; } held.set(name, r); Promise.resolve(r).then(res).finally(() => { held.delete(name); const n = queue.get(name)?.shift(); if (n) n(); }); };
+    if (!held.has(name)) return later(go); const q = queue.get(name) || queue.set(name, []).get(name); q.push(go);
+    opt.signal?.addEventListener('abort', () => { const i = q.indexOf(go); if (i >= 0) { q.splice(i, 1); rej(new DOMException('Aborted', 'AbortError')); } }); }); } };
+export const letLockGo = (name) => { const g = [...held.keys()].filter((k) => k.startsWith(name)); g.forEach((k) => { held.delete(k); const n = queue.get(k)?.shift(); if (n) n(); }); return g.length; };
+const reading = () => ({ notes: [[0, 're', 1], [0.5, 'mi', 1], [1, 'fa', 1], [1.5, 'sol', 1]], levels: [1, 1, 1, 1], start: 0.2, end: 2.5, offset: 0, shift: 0, maqam: 'Bayati on Re', maqamFamily: 'Bayati', tonic: 're', tremolo: [], suggestions: [] });
+export const world = { worker: 'done', said: [], saved: [], workers: [] };
+class FakeWorker { constructor(u) { this.u = String(u); world.workers.push(this); } terminate() { this.ended = true; }
+  postMessage(m) { const w = world.worker; if (m.x) world.sent = m; setTimeout(async () => { if (this.ended) return;
+    if (w === 'load') return this.onerror?.({}); if (w === 'throw') return this.onerror?.({ message: 'Uncaught RangeError: Array buffer allocation failed' });
+    if (m.life) { await new Promise((r) => { locks.request(m.life, () => { r(); return new Promise(() => {}); }); }); this.onmessage?.({ data: { type: 'alive' } }); }
+    if (w === 'silent') return; if (w === 'raw') return this.onmessage?.({ data: { type: 'error', message: "Cannot read properties of undefined", raw: true } });
+    if (w === 'hold') { this.finish = () => this.onmessage?.({ data: { type: 'done', result: reading(), y22: new Float32Array(Math.floor(m.x.length * 22050 / m.rate)) } }); return; }
+    this.onmessage?.({ data: { type: 'done', result: reading(), y22: new Float32Array(Math.floor(m.x.length * 22050 / m.rate)) } }); }, 5); } }
+class FakeOAC { decodeAudioData(b) { const n = 44100 * 3, d = new Float32Array(n).map((_, i) => Math.sin(i / (5 + b.byteLength % 7))); return Promise.resolve({ numberOfChannels: 1, length: n, sampleRate: 44100, getChannelData: () => d.slice() }); } }
+const put = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+put('indexedDB', idb); put('Worker', FakeWorker); put('window', globalThis); globalThis.OfflineAudioContext = FakeOAC;
+put('document', { activeElement: null, body: new El(), createElement: (t) => new El(t), querySelector: () => null, addEventListener() {} });
+put('requestAnimationFrame', () => 0); put('MutationObserver', class { observe() {} disconnect() {} });
+globalThis.scrollTo ??= () => {};
+
+const { createUpload, mySongs } = await import('../../../js/my-songs.js');
+const { mediaStore } = await import('../../../js/media.js');
+const { NOTES } = await import('../../../js/notes.js');
+const { SAFE } = await import('../../../js/safe.js');
+
+let box, view;
+const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms));
+export const until = async (f, ms = 3000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('waited in vain for ' + f); await wait(5); } };
+const off = (key, fn) => async () => { const was = SAFE[key]; SAFE[key] = false; try { await fn(); } finally { SAFE[key] = was; } };
+function screen({ build = 'b1' } = {}) {
+  box = new El(); view = new El(); const file = new El(), els = { '#upBody': box, '#uploadView': view, '#upFile': file };
+  const el = (t, c = '', html = '') => { const e = new El(t); e.className = c; if (html) e.innerHTML = html; return e; };
+  return createUpload({ $: (q) => els[q] || null, el, go() {}, toast: (m) => world.said.push(m), awake: { on() {}, off() {} }, onSaved: (s) => world.saved.push(s.id), onPreview() {}, NOTES, build: () => build });
+}
+const text = () => box.textContent.replace(/\s+/g, ' '), button = (re) => box.all().find((e) => e.tag === 'button' && re.test(e.textContent));
+const ended = () => until(() => /Your song is ready/.test(text()) || box.all().some((e) => e.className === 'up-error'));
+const clip = (n = 1000, name = 'my taqsim.m4a') => new File([new Uint8Array(n)], name, { type: 'audio/mp4' });
+beforeEach(() => { db.stores.clear(); db.refuse = null; db.late = 0; held.clear(); queue.clear(); Object.assign(world, { worker: 'done', said: [], saved: [], workers: [] }); put('sessionStorage', memStore()); put('localStorage', memStore()); put('navigator', { locks }); });
+
+test('the made page runs an upload to its end', async () => {
+  const up = screen(); up.start(clip()); await ended();
+  assert.match(text(), /Your song is ready/); assert.equal((await mySongs.all()).length, 1);
+});
+
+// ---- SAVE_AGAIN
+for (const how of ['songs', 'abort']) {
+  const tryIt = async () => { const up = screen(); up.start(clip()); await until(() => world.workers.length); db.refuse = how; await until(() => box.all().some((e) => e.className === 'up-error')); };
+  test(`a refused save (${how}) keeps the finished song and saves it by a tap`, async () => {
+    await tryIt(); assert.match(text(), /did not save it/); assert.equal((await mySongs.all()).length, 0);
+    db.refuse = null; await button(/Save again/).click(); assert.match(text(), /Your song is ready/);
+    const [r] = await mySongs.all(); assert.equal(r.song.versions[0].passes[0].notes.length, 4); assert.ok(r.song.versions[0].media, 'its recording is linked'); assert.ok((await mediaStore.get(r.id + ':upload'))?.blob);
+  });
+}
+test('off: the browser\'s own words, and no way to save', off('SAVE_AGAIN', async () => {
+  const up = screen(); up.start(clip()); await until(() => world.workers.length); db.refuse = 'songs'; await ended();
+  assert.match(text(), /backing store/); assert.ok(!button(/Save again/));
+}));

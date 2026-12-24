@@ -1,0 +1,12 @@
+// SAFE (2026-12-24, order 245): an upload is never lost, never doubled and never silent. Each repair has its own switch;
+// off = exactly as before. On one device: localStorage 'oudcoach.safe.<NAME>' = 'true' / 'false'. None of them touches the
+// reading: no note, level, maqam or tuning changes. Each fault was made to happen on purpose in the real page first.
+export const SAFE = {
+  SAVE_AGAIN: true,     // the last step (saving) was refused, as on a full phone: the finished song is kept in memory, said plainly, and saved by a tap; before: the browser's own words, and minutes of reading gone
+};
+export function safeOn(key) {
+  let v = null;
+  try { v = globalThis.localStorage?.getItem('oudcoach.safe.' + key) ?? null; } catch { v = null; }
+  return v === 'true' ? true : v === 'false' ? false : !!SAFE[key];
+}
+export const SAVE_REFUSED = 'Your song is finished but this phone did not save it. It may be out of space. Free some space without closing the app, then tap Save again.';

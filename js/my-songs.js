@@ -9,6 +9,7 @@ import { quietRepeats, forPractice } from './quiet-repeats.js';
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
 import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekStep, markResumed } from './upload-resume.js';
+import { safeOn, SAVE_REFUSED } from './safe.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -564,6 +565,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         alert.setAttribute('role', 'alert');
         alert.textContent = job.error;
         box.append(alert);
+      }
+      if (job?.unsaved) {   /* SAVE_AGAIN */
+        const keep = el('button', 'btn second wide', 'Save again'); keep.type = 'button';
+        keep.addEventListener('click', saveAgain); box.append(keep);
       }
       const b = el('button', 'btn primary wide up-go', 'Choose a video or sound file'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
@@ -1225,6 +1230,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         } catch (error) { log.errors.push('Review unavailable: '+String(error)); }
       }
       if (again?.song?.named) song.named = true;   // (review) Read again keeps a name he chose
+      const itsMedia = song.versions[0].media;
+      const keepSong = async () => {   /* SAVE_AGAIN: the same last step can be tried again with the finished song */
+      song.versions[0].media = itsMedia;
+      me.unsaved = true;
       me.saving = true;
       goP(me, 'save', 0);
       if (!view().hidden) render();
@@ -1246,19 +1255,33 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         if (kept && !again) await mediaStore.remove(recording);
         throw error;
       }
-      me.saving = false;
+      me.saving = me.unsaved = false;
       me.state = 'done'; me.song = song; me.base = { ...song, versions: song.versions.slice(0, 1) }; me.move = 0; awake.off();   // UP_MOVE: as read (addSong adds a version)
       if (fp) clearSteps().catch(() => {});   // UPLOAD_RESUME: saved, nothing to go on from
       onSaved(song, false);
       if (view().hidden) toast(kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', 5000); else render();
+      };
+      me.keepSong = keepSong;
+      await keepSong();
     } catch (e) {
       if (job !== me) return;
-      me.saving = false;
-      me.state = 'error'; me.error = e.message || String(e); awake.off(); if (!view().hidden) render(); else toast(me.error, 5000);
+      failed(me, e);
     } finally {
       clearInterval(me.tick);
       if (job === me) receipt.clear(me.made);
     }
+  }
+  function failed(me, e) {
+    me.saving = false;
+    me.state = 'error';
+    if (me.unsaved && safeOn('SAVE_AGAIN')) { noteErr(e || 'the write was taken back', 'upload save'); me.error = SAVE_REFUSED; }
+    else { me.unsaved = false; me.error = e.message || String(e); }
+    awake.off(); if (!view().hidden) render(); else toast(me.error, 5000);
+  }
+  async function saveAgain() {   // SAVE_AGAIN
+    const me = job; if (!me?.unsaved || me.saving) return;
+    me.state = 'work'; me.error = ''; receipt.mark(me.made, 'save', me.again);
+    try { await me.keepSong(); } catch (e) { if (job === me) failed(me, e); } finally { if (job === me) receipt.clear(me.made); }
   }
   $('#upFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) start(f); });
   async function readAgain(id) {   // false when the phone has no recording for it
