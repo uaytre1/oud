@@ -3,7 +3,7 @@
 // feedback), Drone (a soft home note), Your hard notes (a drill from the notes he misses), Taqsim playground
 // (improvise in a maqam, the neck shows what is inside it), Tremolo meter (picks per second and evenness).
 // The lesson's note judging is not touched: these screens read the same Listener.
-import { maqamLabel, SHOW, homePcOf } from './notes.js';
+import { maqamLabel, SHOW, homePcOf, sfOn, sfHTML } from './notes.js';
 import { micWhy } from './audio.js';   // MIC_WHY (site review R1 F6)
 import { safeOn } from './safe.js';
 export function createCoach(d) {
@@ -180,7 +180,7 @@ export function createCoach(d) {
       P.forEach((n, i) => {
         const m = this.marks[i] || '';
         const show = m === 'ok' || this.reveal;
-        box.append(el('span', `ec-bead ${m}${i === this.j && this.state === 'respond' ? ' now' : ''}`, show ? `<bdi class="ar">${n.ar}</bdi>` : '?'));
+        box.append(el('span', `ec-bead ${m}${i === this.j && this.state === 'respond' ? ' now' : ''}`, show ? `<bdi class="ar">${n.ar}</bdi>${sfHTML(n)}` : '?'));   /* SF_ALL: only with the name */
       });
       if (msg != null) { const f = $('#ecMsg'); f.textContent = msg; f.className = 'ec-msg ' + (cls || ''); }
       $('#ecState').textContent = this.state === 'call' ? 'Listen…' : this.state === 'respond' ? 'Your turn' : '';
@@ -374,7 +374,7 @@ export function createCoach(d) {
       for (const [, k, l, ins] of P) {
         if (l !== cur) { cur = l; lineEl = el('div', 'tq-line'); wrap.append(lineEl); }
         const nn = NOTES[k];
-        lineEl.append(el('span', 'wr-chip ' + (ins ? 'tq-in' : 'tq-outn'), `<bdi class="ar">${nn.ar}</bdi><small>${nn.string ? `S${nn.string}·${nn.tooLow ? 'low' : nn.finger ? 'F' + nn.finger : 'open'}` : ''}</small>`));
+        lineEl.append(el('span', 'wr-chip ' + (ins ? 'tq-in' : 'tq-outn'), `<bdi class="ar">${nn.ar}</bdi>${sfHTML(nn)}<small>${nn.string && !sfOn() ? `S${nn.string}·${nn.tooLow ? 'low' : nn.finger ? 'F' + nn.finger : 'open'}` : ''}</small>`));
       }
       $('#tqRevPlay').onclick = () => {
         const ac = audioCtx(); ac.resume(); stopAll(); const t0 = ac.currentTime + 0.1;
@@ -398,7 +398,7 @@ export function createCoach(d) {
     say(msg, cls) { const m = $('#tqMsg'); m.textContent = msg; m.className = 'ec-msg ' + (cls || ''); },
     drawTrail() {
       const box = $('#tqTrail'); box.innerHTML = '';
-      this.trail.slice(-12).forEach((t) => box.append(el('span', 'ec-bead ' + (t.in ? 'ok' : 'out'), `<bdi class="ar">${t.ar}</bdi>`)));
+      this.trail.slice(-12).forEach((t) => box.append(el('span', 'ec-bead ' + (t.in ? 'ok' : 'out'), `<bdi class="ar">${t.ar}</bdi>${sfHTML(t.key ? NOTES[t.key] : null)}`)));
       const n = this.trail.length, inn = this.trail.filter((t) => t.in).length;
       $('#tqStats').textContent = n ? `${n} notes · ${Math.round((100 * inn) / n)}% inside the maqam` : '';
     },
@@ -429,7 +429,7 @@ export function createCoach(d) {
       let hit = null;
       if (inside) { let near = null, nd = 99; for (const s of sc) if (pcDist(n.midi, s.midi) <= 0.35 && Math.abs(n.midi - s.midi) < nd) { nd = Math.abs(n.midi - s.midi); near = s; } if (near) hit = { key: near.string + ':' + near.midi, in: true }; }
       this.neck(hit);
-      this.trail.push({ ar: inside && best ? best.ar : arName(n.midi), in: inside, pc: pcOf(n.midi) });
+      this.trail.push({ ar: inside && best ? best.ar : arName(n.midi), in: inside, pc: pcOf(n.midi), key: keyFor(n.midi) });
       (this.rec ||= []).push({ t: n.t, midi: n.midi, key: keyFor(n.midi), in: inside });   // TAQSIM_REVIEW
       this.drawTrail();
       this.say(inside ? 'Inside the maqam ✓' : 'Outside the maqam', inside ? 'ok' : 'far');
@@ -548,8 +548,8 @@ export function createCoach(d) {
       const row = $('#wrRow'); row.innerHTML = '';
       this.notes.forEach((n) => {
         const nm = n.key ? NOTES[n.key] : nameOf(n.midi), c = n.key ? Math.round((n.midi - NOTES[n.key].midi) * 100) : null;
-        const where = n.key && NOTES[n.key].string ? `S${NOTES[n.key].string}·${NOTES[n.key].tooLow ? 'low' : NOTES[n.key].finger ? 'F' + NOTES[n.key].finger : 'open'}` : '';
-        row.append(el('span', 'wr-chip' + (n.key ? '' : ' wr-odd'), `<bdi class="ar">${nm.ar}</bdi><small>${where}${c != null && Math.abs(c) >= 15 ? ` · ${c > 0 ? '+' : ''}${c}¢` : ''}</small>`));
+        const where = n.key && NOTES[n.key].string && !sfOn() ? `S${NOTES[n.key].string}·${NOTES[n.key].tooLow ? 'low' : NOTES[n.key].finger ? 'F' + NOTES[n.key].finger : 'open'}` : '';
+        row.append(el('span', 'wr-chip' + (n.key ? '' : ' wr-odd'), `<bdi class="ar">${nm.ar}</bdi>${n.key ? sfHTML(NOTES[n.key]) : ''}<small>${where}${c != null && Math.abs(c) >= 15 ? `${sfOn() ? '' : ' · '}${c > 0 ? '+' : ''}${c}¢` : ''}</small>`));
       });
       row.scrollLeft = row.scrollWidth;
       const last = [...this.notes].reverse().find((n) => n.key);
@@ -687,14 +687,14 @@ export function createCoach(d) {
       const verdict = rings < 0.25 ? 'muted' : clear < 0.62 ? 'buzzing' : wobble > 14 ? 'wobbly' : 'clean';
       const nm = nameOf(mid), key = keyFor(mid), N = key ? NOTES[key] : null;
       this.draw({ verdict, clear, wobble, rings, ar: nm.ar, N });
-      this.hist.unshift({ verdict, ar: nm.ar }); this.hist = this.hist.slice(0, 8); this.drawHist();
+      this.hist.unshift({ verdict, ar: nm.ar, N }); this.hist = this.hist.slice(0, 8); this.drawHist();
     },
     draw(r) {
       const v = $('#toVerdict'), tip = $('#toTip');
       if (!r) { v.textContent = '—'; v.className = 'to-verdict'; tip.textContent = ''; ['#toClear', '#toSteady', '#toRing'].forEach((s) => { $(s).style.width = '0%'; }); $('#toNote').textContent = ''; $('#toNeck').innerHTML = neckSVG(null); return; }
       const word = { clean: 'Clean ✓', buzzing: 'Buzzing', muted: 'Muted', wobbly: 'Wobbly' }[r.verdict];
       v.textContent = word; v.className = 'to-verdict ' + r.verdict;
-      $('#toNote').innerHTML = `<bdi class="ar">${r.ar}</bdi>${r.N && r.N.string ? ` · S${r.N.string}·${r.N.tooLow ? 'low' : r.N.finger ? 'F' + r.N.finger : 'open'}` : ''}`;
+      $('#toNote').innerHTML = `<bdi class="ar">${r.ar}</bdi>${sfHTML(r.N, 'sf-big')}${r.N && r.N.string && !sfOn() ? ` · S${r.N.string}·${r.N.tooLow ? 'low' : r.N.finger ? 'F' + r.N.finger : 'open'}` : ''}`;
       $('#toClear').style.width = `${Math.round(Math.min(1, r.clear / 0.9) * 100)}%`;
       $('#toSteady').style.width = `${Math.round(Math.max(0, 1 - Math.min(r.wobble, 40) / 40) * 100)}%`;
       $('#toRing').style.width = `${Math.round(Math.min(1, r.rings / 1.2) * 100)}%`;
@@ -710,7 +710,7 @@ export function createCoach(d) {
     },
     drawHist() {
       const box = $('#toHist'); box.innerHTML = '';
-      this.hist.forEach((h) => box.append(el('span', 'ec-bead ' + (h.verdict === 'clean' ? 'ok' : 'close'), `<bdi class="ar">${h.ar}</bdi>`)));
+      this.hist.forEach((h) => box.append(el('span', 'ec-bead ' + (h.verdict === 'clean' ? 'ok' : 'close'), `<bdi class="ar">${h.ar}</bdi>${sfHTML(h.N)}`)));
     },
   };
 

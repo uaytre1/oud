@@ -11,6 +11,14 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-24 · String and finger under every note (Claude, switch SF_ALL)
+
+The owner: "it should say string 1, finger 1 ... really simply. S1, F1 ... make it as an option that's there, but if people want to remove it,
+they can from the settings." It had been under every chip since 2026-11-23; the lesson look of 2026-12-12 hid it ("names only"), which was a
+builder's choice, not his. Now S2·F1 stands under every note on every screen, 17 px in a row (15 where the row is full), 34 px for the note in
+play. An open string reads "S2·open". Rejected: "S2·F0" (asks for a finger that does not exist) and "S2" alone (looks cut off).
+In the moving lane a narrow chip puts S over F. Off in Settings = the screens of build 939.
+
 ## 2026-12-19 · The refined فا: one pluck bank, replaced in place (Claude, release 917)
 
 The owner's order (standing order 57): the refined sound of فا on string 3, finger 2 (the "mix" he chose on 2026-12-16) goes

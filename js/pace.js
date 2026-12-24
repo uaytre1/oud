@@ -12,7 +12,7 @@
 // thickest to the thinnest and back, for a 5- or 6-string oud, each stroke checked for its string. With the click,
 // a good run starts the next one by itself 5 BPM faster (a weak one repeats or slows down): the speed ladder.
 import { audioCtx, click, stopAll, playNote, micWhy } from './audio.js';
-import { NOTES, nameOf, STRINGS } from './notes.js';
+import { NOTES, nameOf, STRINGS, sfOn, sfHTML, sfText } from './notes.js';
 import { Recorder } from './takes.js';
 
 export const PATTERNS = {
@@ -89,7 +89,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     boxes: $('#pacePattern'), note: $('#paceNote'), order: $('#paceOrder'), hint: $('#paceHint'),
   };
   const P = () => PATTERNS[st.pat];
-  const where = (n) => (n.finger ? `string ${n.string} · finger ${n.finger}` : `string ${n.string} · open`);
+  const where = (n) => (sfOn() ? sfText(n) : n.finger ? `string ${n.string} · finger ${n.finger}` : `string ${n.string} · open`);
   // the oud's open strings (5 or 6, string 5 as tuned), from app.js; قرار is the lowest one
   const strings = () => { const s = oud ? oud() : null; return s && s.length ? s : STRINGS; };
   const openNote = (num) => { const s = strings().find((x) => x.n === num) || strings()[0]; return { ar: s.ar, name: s.name, midi: s.midi, string: s.n, finger: 0 }; };
@@ -125,7 +125,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
       const k = p.strokes.find((x) => x.s === s);
       const n = k && noteOf(k, c);
       const b = el('span', 'pbox' + (k ? '' : ' rest') + (k && k.bass ? ' bass' : '') + (k && k.acc ? ' acc' : '') + (s === cur ? ' now' : '') + (marks[s] ? ' ' + marks[s] : ''),
-        k ? `${k.d}${k.bass ? '<small>قرار</small>' : ''}<em>${short(n)}</em>` : '·');
+        k ? `${k.d}${k.bass ? '<small>قرار</small>' : ''}${sfHTML(n, p.slots > 4 ? 'stack' : '') || `<em>${short(n)}</em>`}` : '·');
       ui.boxes.append(b);
     }
   }
@@ -152,7 +152,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     const k = P().strokes.find((x) => x.s === slot); showNote(k ? noteOf(k, c) : null);
     return true;
   }
-  function showNote(n) { ui.note.innerHTML = n ? `<b class="ar">${n.ar}</b><small>${where(n)}</small>` : ''; }
+  function showNote(n) { ui.note.innerHTML = n ? `<b class="ar">${n.ar}</b>${sfHTML(n, 'sf-big') || `<small>${where(n)}</small>`}` : ''; }
   function render() {
     ui.bpm.textContent = st.bpm;
     const pn = $('#pacePickName'); if (pn) { pn.innerHTML = `<bdi>${P().name}</bdi>`; $('#pacePickAbout').innerHTML = `<bdi>${ABOUT[st.pat] || ''}</bdi>`; }
