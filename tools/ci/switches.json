@@ -262,6 +262,7 @@
  "safe.js SAFE.WRITE_ONCE": true,
  "safe.js SAFE.WRITE_TRUE": true,
  "safe.js SAFE.WRITE_DRAFT": true,
+ "same-fast.js SAME_FAST.ON": true,
  "shade-run.js SHADE_RUN.ON": true,
  "study.js LOOKS.ON": true,
  "study.js ASTRA.SEARCH": true,

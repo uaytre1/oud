@@ -2,9 +2,11 @@
 // functions on Float32Arrays, so the same code runs on the page and in js/ear-worker.js. See js/ear.js for what it means.
 // rate(o, c, shift, offset): the recording o against a render c; the recording's chroma is rolled by -round(offset x 2)
 // quarter-tone bins (js/ear.js passes offset 0 when EAR_MAC is off).
+import { SAME_FAST, earFft } from './same-fast.js';
 export const SR = 22050;
 export function fft(re, im) {   // in place, radix 2
   const n = re.length;
+  if (SAME_FAST.ON && re instanceof Float64Array && im instanceof Float64Array) { earFft(re, im); return; }
   for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
   for (let len = 2; len <= n; len <<= 1) {
     const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
