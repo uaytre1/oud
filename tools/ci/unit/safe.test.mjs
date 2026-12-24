@@ -45,7 +45,7 @@ export const letLockGo = (name) => { const g = [...held.keys()].filter((k) => k.
 const reading = () => ({ notes: [[0, 're', 1], [0.5, 'mi', 1], [1, 'fa', 1], [1.5, 'sol', 1]], levels: [1, 1, 1, 1], start: 0.2, end: 2.5, offset: 0, shift: 0, maqam: 'Bayati on Re', maqamFamily: 'Bayati', tonic: 're', tremolo: [], suggestions: [] });
 export const world = { worker: 'done', said: [], saved: [], workers: [] };
 class FakeWorker { constructor(u) { this.u = String(u); world.workers.push(this); } terminate() { this.ended = true; }
-  postMessage(m) { const w = world.worker; if (m.x) world.sent = m; setTimeout(async () => { if (this.ended) return;
+  postMessage(m) { const w = world.worker; if (/ear-worker/.test(this.u)) { if (m.life) hold(m.life).then(() => this.onmessage?.({ data: { alive: true } })); return; } if (m.x) world.sent = m; setTimeout(async () => { if (this.ended) return;
     if (w === 'load') return this.onerror?.({}); if (w === 'throw') return this.onerror?.({ message: 'Uncaught RangeError: Array buffer allocation failed' });
     if (m.life) { await new Promise((r) => { locks.request(m.life, () => { r(); return new Promise(() => {}); }); }); this.onmessage?.({ data: { type: 'alive' } }); }
     if (w === 'silent') return; if (w === 'raw') return this.onmessage?.({ data: { type: 'error', message: "Cannot read properties of undefined", raw: true } });
@@ -62,7 +62,7 @@ globalThis.scrollTo ??= () => {};
 const { createUpload, mySongs } = await import('../../../js/my-songs.js');
 const { mediaStore } = await import('../../../js/media.js');
 const { NOTES } = await import('../../../js/notes.js');
-const { SAFE, updateWaits } = await import('../../../js/safe.js');
+const { SAFE, updateWaits, hold } = await import('../../../js/safe.js');
 
 let box, view;
 const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms));
@@ -134,3 +134,11 @@ for (const [w, re, was] of [['throw', /The reading stopped/, /RangeError/], ['ra
   test(`a reader that breaks (${w}) says it in plain words and can be tried again`, async () => { await reads(w); await ended(); assert.match(text(), re); assert.doesNotMatch(text(), was); await tryAgain(); });
   test(`off (${w}): the browser's words, no way on`, off('PLAIN_WORDS', async () => { await reads(w); await ended(); assert.match(text(), was); assert.ok(!button(/Try again/)); }));
 }
+
+// ---- EAR_LIFE: the second listening's process holds a lock too; this one never answers
+let n = 0;
+const rated = async () => { const { rateAsync } = await import('../../../js/ear.js?n=' + (++n)); const { rate } = await import('../../../js/ear-rate.js');
+  const x = new Float32Array(22050).map((_, i) => Math.sin(i / 9) * Math.exp(-i / 6000)), y = x.map((v) => v * 0.9); let got; rateAsync(x, y).then((r) => { got = r; }); await until(() => held.size || !SAFE.EAR_LIFE); await wait(30);
+  assert.equal(got, undefined); letLockGo('oud.ear.'); await wait(400); return [got, rate(x, y)]; };
+test('a second listening that ends without a word: the same rating is made on the page', async () => { const [got, same] = await rated(); assert.deepEqual(got, same); });
+test('off: the rating never comes', off('EAR_LIFE', async () => { const [got] = await rated(); assert.equal(got, undefined); }));

@@ -251,6 +251,7 @@
  "safe.js SAFE.KEPT_TRUE": true,
  "safe.js SAFE.WORKER_LIFE": true,
  "safe.js SAFE.PLAIN_WORDS": true,
+ "safe.js SAFE.EAR_LIFE": true,
  "shade-run.js SHADE_RUN.ON": true,
  "study.js LOOKS.ON": true,
  "study.js ASTRA.SEARCH": true,

@@ -8,6 +8,7 @@ export const SAFE = {
   KEPT_TRUE: true,      // after a stop: "the notes found so far were kept" only when they are, and of this build; before: always said
   WORKER_LIFE: true,    // the reader's own process ends without a word (the phone took its memory): noticed at once through a Web Lock it holds, said, and Try again offered; before: the bar stood for ever
   PLAIN_WORDS: true,    // the reader broke or could not be loaded: said in plain words with Try again; before: "Uncaught RangeError ..." or "The analysis stopped."
+  EAR_LIFE: true,       // the same for the second listening's process: what it still owed is rated on the page, by the same code; before: the bar stood for ever
 };
 export function safeOn(key) {
   let v = null;
