@@ -345,8 +345,8 @@ def words_note(prompt):
         if not his.strip():
             return ''
         first = ('=== WHAT RUNS (owner, 2026-12-25) ===\nStart your reply to him with "Running: <word>" or "Running: <word> + <word>", or "Running: nothing special". ')
-        tell = ('Under that line list EVERY word you really use, also the ways inside, one short line each, so he learns them: "- **<word>**: <what it does, for this job, in everyday words>". '
-                'Spell out short names once (RCA: root cause analysis). The same words as in your last reply: only "Running: still <word>". Finished: "Running: <word> (done)".\n')
+        tell = ('Under that line list EVERY word you really use, also the ways inside, one line each: "- **<word>**: <what it does, at most 10 everyday words>". Very basic: no reasons, no details, those come after. '
+                'The same words as in your last reply: only "Running: still <word>". Finished: "Running: <word> (done)".\n')
         if set(spoken(his).split()) <= OK_ONLY:
             return first + ('This message is only an ok or thanks: "Running: nothing special", or, if it says yes to something you proposed or that still runs, go on with that: '
                             '"Running: still <word>".')

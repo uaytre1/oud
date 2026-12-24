@@ -124,6 +124,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (seventh) [claude] The explanations under "Running:" are at most 10 everyday words (no app change, build 948)
+- Why: "it shouldn't get too long ... very basic and simple, telling me what does it do". All 39 sentences in `docs/memory/core/word-map.md` shortened; `tools/guard/agent_guard.py` asks for no more; a test counts the words.
+- The older test file is kept in `tools/old-tests/`. Not tested: a real new chat, Codex.
+
 ### 2026-12-25 (sixth) [claude] The owner sees every word that runs, each with a small explanation (no app change, build 948)
 - Why: "list them, so even a small explanation what this does, so that I can actually know these words".
 - `docs/memory/core/word-map.md`: a new column, what each main word does in everyday words, and how to tell the owner. `tools/guard/agent_guard.py` asks for the list under the "Running:" line,
