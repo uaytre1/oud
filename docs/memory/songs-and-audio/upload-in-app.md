@@ -65,7 +65,7 @@ Mac, no real iPhone). Each fault found has one switch in `SAFE`; off = as before
 | TAKES_UNREAD | My takes unreadable: "No takes yet" | said |
 | WRITE_ONCE, WRITE_TRUE, WRITE_DRAFT | Write what I play: Save twice = two; "Saved" though refused; a reload lost unsaved notes | one; the truth; notes are there again |
 
-## What he decided stays with the stroke (READ_KEEPS, MOVE_KEEPS, 2026-12-24, both off)
+## What he decided stays with the stroke (READ_KEEPS, MOVE_KEEPS, 2026-12-24, both on since build 955)
 Keep, Remove, a note taken out and a new name are lists beside the song (`js/note-edit.js`), by time and written name. "Read the notes
 again" writes the strokes some ms later or earlier, so those lists named nothing any more: they were on the phone and did not count.
 Measured on 36 pairs of real readings of the same recording, as read and moved 2 half steps up and down (100 cases): of 1,907 choices

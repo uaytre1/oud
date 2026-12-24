@@ -34,7 +34,7 @@ export const noteChangeOn = () => NOTE_EDIT && flag('noteChange', NOTE_CHANGE);
 // MOVE_KEEPS (2026-12-24): a move on the upload's own screen started from the song as that screen had last drawn it, so what he
 // decided on the song page after moving it there was lost. ON: it starts from the song as it is saved.
 // On one phone: localStorage 'oudcoach.readKeeps' / 'oudcoach.moveKeeps' = 'true' / 'false'. Both need NOTE_CHANGE.
-export const READ_KEEPS = false, MOVE_KEEPS = false;
+export const READ_KEEPS = true, MOVE_KEEPS = true;
 export const readKeepsOn = () => noteChangeOn() && flag('readKeeps', READ_KEEPS), moveKeepsOn = () => noteChangeOn() && flag('moveKeeps', MOVE_KEEPS);
 const key = (s, v, p) => `oudcoach.removed.${s}.${v}.${p}`;
 const same = (a, n) => Math.abs(a[0] - n[0]) < 0.002 && a[1] === n[1];

@@ -30,7 +30,7 @@ import { LESSON_VIEW, createLessonView } from './lesson-view.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
-import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass } from './note-edit.js';
+import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
@@ -1584,7 +1584,7 @@ function renderSong() {
     wr.onclick = () => go('#/lesson/all'); }
   const ag = $('#svAgain'); ag.hidden = !(READ_AGAIN && song.mine && song.versions[0].media);
   ag.onclick = async () => {
-    if (!confirm(`Update the notes of “${song.title}”? Your recording stays.`)) return;
+    if (!confirm(`Update the notes of “${song.title}”? Your recording${readKeepsOn() ? ' and your corrections stay' : ' stays'}.`)) return;
     if (upload.busy()) { toast('Another recording is being read. Try again when it is ready.', 4000); return; }
     if (await upload.readAgain(song.id)) go('#/upload'); else toast('The recording of this song is not on this phone.');
   };

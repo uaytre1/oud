@@ -30,7 +30,7 @@ const nameAt = (rec, t) => rec.log.reading.notes.find((n) => Math.abs(n[0] + rec
 const heard = (rec) => { const v = rec.song.versions[0], r = E.editedRaw(rec.song, v, v.passes[0]); return r.notes.map((n) => [n[0] + v.media.starts.p1 - 0.4, NOTES[n[1]].midi + v.tuning.offset, n[3] === 'g']); };
 const at = (rec, t) => heard(rec).filter((n) => Math.abs(n[0] - t) < 0.05).map(([, m, g]) => +(m + 3).toFixed(2) + (g ? '?' : ''))[0] ?? null;
 const four = (rec) => [KEEP, DROP, OUT, NAME].map((t) => at(rec, t));
-const midi = (k) => String(NOTES[k].midi), on = () => { box.set('oudcoach.readKeeps', 'true'); box.set('oudcoach.moveKeeps', 'true'); };
+const midi = (k) => String(NOTES[k].midi), on = () => { box.set('oudcoach.readKeeps', 'true'); box.set('oudcoach.moveKeeps', 'true'); }, off = () => { box.set('oudcoach.readKeeps', 'false'); box.set('oudcoach.moveKeeps', 'false'); };
 let was, want;
 // his four choices on the first reading
 function decide(rec) {
@@ -45,11 +45,12 @@ async function readAgain(r) {   // the save of a reading, as js/my-songs.js keep
 }
 beforeEach(() => { box.clear(); full = false; db = was = record(reading()); decide(db); want = four(db); });
 
-test('his four choices count on the first reading; both switches ship off', () => {
+test('his four choices count on the first reading; both switches ship on', () => {
   assert.deepEqual(want, [midi(nameAt(was, KEEP)), null, null, midi('do')]);
-  assert.deepEqual([E.READ_KEEPS, E.MOVE_KEEPS, E.readKeepsOn(), E.moveKeepsOn()], [false, false, false, false]);
+  assert.deepEqual([E.READ_KEEPS, E.MOVE_KEEPS, E.readKeepsOn(), E.moveKeepsOn()], [true, true, true, true]);
 });
 test('off, as before: read again 6 ms later, and not one of them counts', async () => {
+  off();
   await readAgain(reading({ late: 6 })); assert.ok(four(db).every((x, i) => x !== want[i]), four(db).join(' '));
 });
 test('on: every choice is there in the new reading, whatever its times and its beginning', async () => {
@@ -102,7 +103,7 @@ test('a full phone: the new reading is not laid on, and nothing he decided is to
 });
 test('moved on the upload screen after the song page moved it and he took a note out there: off it comes back, on it stays out', async () => {
   for (const sw of [false, true]) {
-    box.clear(); if (sw) on(); db = record(reading()); decide(db); const base = structuredClone(db.song), T = src.notes.filter((n) => n[3] !== 'g')[20][0];
+    box.clear(); (sw ? on : off)(); db = record(reading()); decide(db); const base = structuredClone(db.song), T = src.notes.filter((n) => n[3] !== 'g')[20][0];
     await moveMine({ id: ID }, 2, NOTES); const n = db.song.versions[0].passes[0].notes.find((x) => x[0] === T); box.set(`oudcoach.removed.${ID}.upload.p1`, JSON.stringify([...E.removedOf(ID, 'upload', 'p1'), [n[0], n[1]]]));
     await saveMoved(moveSong(base, -1, ...KIT) || moveSong(base, -2, ...KIT), base, base); assert.equal(at(db, T) == null, sw); assert.deepEqual(four(db), want);
     if (sw) { await moveMine({ id: ID }, 0, NOTES); assert.deepEqual(db.song.versions[0].passes[0].notes, base.versions[0].passes[0].notes); assert.equal(at(db, T), null); }
