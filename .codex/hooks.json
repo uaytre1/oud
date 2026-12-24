@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/guard/codex_words.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

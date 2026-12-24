@@ -37,6 +37,8 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
   listening renders are also allow-listed. Raw takes, the sample bank and new recordings stay private.
 - **Test before showing.** Every change is tested (see `docs/memory/teaching-and-ui/testing.md`). Say plainly what was and
   wasn't tested. Nothing has been tested on the owner's real iPhone unless a log entry says so. (intent, not enforced)
+- **Changing a test: keep the old one.** Before you change, rename or remove an existing test, copy the old version to
+  `tools/old-tests/` and say in the log which test and why. (owner, 2026-12-24; intent, not enforced)
 - **Song data is measured, never guessed, and follows `docs/memory/songs-and-audio/song-standard.md` step by step,
   with notes measured as in `docs/memory/songs-and-audio/fable-method.md` section 4 (how the حب إيه player-4 version was made; the owner said on 2026-12-19 it is NOT perfect and is no truth for any test; the
   method's worked example is `tools/candidates/hob-eih-player-4-mirror.json`; tools/mirror was removed 2026-11-27).** One recording per
