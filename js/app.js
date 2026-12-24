@@ -34,6 +34,7 @@ import { createComparison } from './song-compare.js';
 import { updateWaits, safeOn } from './safe.js';
 import { keepData, saveTake, OLD_UPLOADS_SAFE, removeOldUploads } from './keep-data.js';
 import { note as noteErr, startErrlog, errSummary, errText } from './errlog.js';   // ERRLOG (review T3): the phone's last 30 problems
+import { MOTION, LAND, glidePlan, nextAfter, runUp, evenClock, createDot } from './glide.js';
 import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
@@ -1996,7 +1997,7 @@ const NECK = { W: 340, gap: 22, top: 18, nut: 50, L: 1100 };
 const neckX = (midi, string) => NECK.nut + NECK.L * (1 - 2 ** (-(midi - openMidi(string)) / 12));
 const neckY = (string) => NECK.top + (6 - string) * NECK.gap;
 let neckSeq = 0;
-function neckSVG(n, others = [], heard = null) {
+function neckSVG(n, others = [], heard = null, bare = false) {   /* bare (DOT_GLIDE): without the finger dot and the ring, which live in their own layer */
   const { W, gap, top, nut } = NECK, H = top * 2 + gap * 5 + 18, bottom = top + gap * 5;
   const X = n ? neckX(n.midi, n.string) : nut;
   const gw = 'nkw' + (++neckSeq), gg = 'nkg' + neckSeq;   // NECK_WOOD: unique ids, so the wood paints on every neck
@@ -2030,6 +2031,7 @@ function neckSVG(n, others = [], heard = null) {
     const y = neckY(n.string);
     // the line's other notes on this string, dim, where they really are (owner: "it needs to be accurate")
     for (const o of others) s += `<circle class="omark" cx="${neckX(o.midi, n.string).toFixed(1)}" cy="${y}" r="3.6"/>`;
+    if (bare) return s + '</g></svg>';
     if (n.finger) s += `<g class="fdot"><circle cx="${X.toFixed(1)}" cy="${y}" r="26" fill="url(#${gg})"/><circle class="target" cx="${X.toFixed(1)}" cy="${y}" r="17"/>` +
       `<circle class="dot" cx="${X.toFixed(1)}" cy="${y}" r="13"/><text class="fn" x="${X.toFixed(1)}" y="${y + 5}">${n.finger}</text></g>`;   // MUSIC_MOTION: one group, so the finger slides as one
     else s += `<circle class="ring" cx="${nut + 24}" cy="${y}" r="11"/><text class="fo" x="${nut + 24}" y="${y + 4.5}">0</text>`;   // V16 (review 2026-12-13): 8 px clear of the nut, so the heard dot there no longer covers half the ring
@@ -2056,11 +2058,14 @@ function othersOnString(n) {
 // CLOSE_HOLD ms so the neck can show where his finger was. Only while practising; any other call draws at once.
 const HAND_OFF = true, HAND_HOLD = 160, CLOSE_HOLD = 700;
 function showBig(n, next, extra) {
-  if (HAND_OFF && showBig.until > performance.now() && $('#lesson').classList.contains('practising')) { showBig.pend = [n, next, extra]; return; }
+  if (HAND_OFF && showBig.until > performance.now() && $('#lesson').classList.contains('practising')) {
+    showBig.pend = [n, next, extra]; if (MOTION.DOT_GLIDE && holdBig.ms <= HAND_HOLD) lessonDot().go(n);   /* DOT_GLIDE: the finger leaves the moment the note was right */
+    return;
+  }
   clearTimeout(showBig.t); showBig.pend = null; showBig.until = 0;
   drawBig(n, next, extra);
 }
-function holdBig(ms) { showBig.until = performance.now() + ms; clearTimeout(showBig.t); showBig.t = setTimeout(flushBig, ms); }
+function holdBig(ms) { holdBig.ms = ms; showBig.until = performance.now() + ms; clearTimeout(showBig.t); showBig.t = setTimeout(flushBig, ms); }
 function flushBig() {
   clearTimeout(showBig.t); showBig.until = 0;
   const pend = showBig.pend; showBig.pend = null;
@@ -2070,13 +2075,17 @@ function flushBig() {
   const note = $('#bigNote');
   if (!reduceMotion && note.animate) note.animate([{ transform: 'translateX(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
+const lessonDot = () => lessonDot.it ||= createDot({ host: $('#neck'), W: NECK.W, place: (n) => musicMotion.pos(n), still: reduceMotion });   // DOT_GLIDE (js/glide.js)
 function drawBig(n, next, extra) {
   { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
     L.classList.toggle('memnow', !!(c && c.classList.contains('mem') && !c.classList.contains('ok'))); }   // REMEMBER_IT
   $('#bigNote').textContent = n ? n.ar : '—'; $('#bigNote').parentElement.classList.toggle('tall', !!n && /[اأآل]/.test(n.ar));   // HINT_ROOM
   { const w = $('#bigWhere'); w.innerHTML = n ? whereHTML(n, extra || '') : '';   // SF_ALL: a screen reader still hears the words
     if (n && sfOn()) { w.setAttribute('role', 'img'); w.setAttribute('aria-label', where(n) + (extra || '')); } else { w.removeAttribute('role'); w.removeAttribute('aria-label'); } }
-  $('#neck').innerHTML = neckSVG(n, othersOnString(n));
+  if (MOTION.DOT_GLIDE) {
+    const dot = lessonDot(), key = `${song.id}|${pass.id}|${lineNo}|${step}`, same = lessonDot.key === key; lessonDot.key = key; lessonDot.n = n;
+    dot.draw(neckSVG(n, othersOnString(n), null, true)); dot.go(n, same && drawBig.sec != null ? drawBig.sec : (same ? Infinity : 0));   /* another line or tab: at once */
+  } else $('#neck').innerHTML = neckSVG(n, othersOnString(n));
   // NEXT_CLEAR (the owner: "He should know where to play"): the next note with its string and finger, then the ones after it
   $('#bigNext').innerHTML = next?.length ? `<span class="nx1"><span class="next-lbl">Next</span> <bdi class="ar">${next[0].ar}</bdi> <small>${whereSay(next[0])}</small></span>` : '';
   { const bo = $('#bigOrn'); if (bo) { const m = ornMark(n, true); bo.innerHTML = m; bo.hidden = !m; } }   // ORN_MARK: the note's ornament beside it
@@ -2292,6 +2301,8 @@ function centerChip(c) {
   centerChip.raf = requestAnimationFrame(step);
 }
 function showNow(n, notes) {
+  if (MOTION.DOT_GLIDE && n && showNow.n === n && showNow.last && showNow.last.isConnected && showNow.last.classList.contains('now') && showNow.big === n.i) return;   // the same note: nothing to draw in this frame
+  showNow.n = n;
   $$('#strip .chip.now').forEach((c) => { c.classList.remove('now'); c.removeAttribute('aria-current'); });
   if (!n) return;
   const c = markStrip(n.i, 'now');
@@ -2618,7 +2629,10 @@ function lessonTime() {
   // IN_TIME_STAGE: the lane shows the chips Start will move, where they will be at the Start tap (three beats and the 0.3 s
   // lead before the first note), so nothing jumps; under it "First" + the note and its place, and the neck at that note
   const groups = groupsOf(sectionNotes(), { splitRepeats: SPLIT_REPEATS }), bt = songBeat(sectionNotes());
-  lane.build(groups, bt); lane.fitRest(groups[0].t - 3 * bt - 0.3 * timeSpeed); lane.update(groups[0].t - 3 * bt - 0.3 * timeSpeed);
+  if (MOTION.RUN_UP && lessonTime.round) {   /* the next round of the loop: the lane is already empty, as its run-up begins */
+    const run = runUp(bt / timeSpeed, !!(loopSay.cue && loopSay.cue.until > performance.now())), from = groups[0].t - (run.seconds + 0.08) * timeSpeed;
+    lane.build(groups, bt, run.beats); lane.fitRun(from); lane.update(from);
+  } else { lane.build(groups, bt); lane.fitRest(groups[0].t - 3 * bt - 0.3 * timeSpeed); lane.update(groups[0].t - 3 * bt - 0.3 * timeSpeed); }
   const first = groups.find((g) => !g.grace);
   showBig(first, null);
   $('#bigWhere').textContent = 'Get ready';
@@ -2639,8 +2653,8 @@ function lessonTime() {
 const PPS = 170, LANE_GAP = 86, LANE_MIN = 150, LANE_MAX = 340, HIT_AT = 0.74;
 const lane = {
   groups: [], pps: PPS, beat: null, lines: [], shift: 0, shiftFrom: 0,
-  build(groups, beatRef = null) {
-    const box = $('#lane'); this.shift = 0;
+  build(groups, beatRef = null, leadBeats = 3) {
+    const box = $('#lane'); this.shift = 0; this.shiftFor = 0;
     for (const c of box.querySelectorAll('.lchip')) box.removeChild(c);
     this.groups = groups; this.beat = beatRef;
     const W = box.clientWidth || 358, hit = W * HIT_AT;
@@ -2692,7 +2706,7 @@ const lane = {
     const bx = $('#laneBeats'); bx.textContent = ''; this.lines = [];
     if (beatRef) {
       const tEnd = groups[groups.length - 1].t + beatRef;
-      for (let t = t0 - 3 * beatRef; t <= tEnd + 1e-6 && this.lines.length < 400; t += beatRef) { const i = document.createElement('i'); bx.append(i); this.lines.push({ el: i, L: (t - t0) * pps }); }
+      for (let t = t0 - leadBeats * beatRef; t <= tEnd + 1e-6 && this.lines.length < 400; t += beatRef) { const i = document.createElement('i'); bx.append(i); this.lines.push({ el: i, L: (t - t0) * pps }); }
     }
   },
   // where the strip is at song time nowRef: each chip reaches the line exactly at its own time
@@ -2705,9 +2719,15 @@ const lane = {
     const W = $('#lane').clientWidth || 340, left = W * HIT_AT - (g.L - this.offset(nowRef)) - (g.hw || 36);
     this.shift = Math.max(0, 12 - left); this.shiftFrom = nowRef;
   },
+  // RUN_UP: the first note starts beyond the left edge; what the way at the song's speed lacks for that eases out in the first half of the run-up
+  fitRun(nowRef) {
+    this.shift = 0; const g = this.groups[0]; if (!g) return;
+    const right = ($('#lane').clientWidth || 340) * HIT_AT - (g.L - this.offset(nowRef)) + (g.hw || 36);
+    this.shift = -Math.max(0, right + 30); this.shiftFrom = nowRef; this.shiftFor = (g.t - nowRef) / 2;
+  },
   update(nowRef) {
     const W = $('#lane').clientWidth || 340, off = this.offset(nowRef);
-    const k = this.shift ? Math.min(1, Math.max(0, (nowRef - this.shiftFrom) / (this.beat || 0.5))) : 1, hit = W * HIT_AT + this.shift * (1 - k) ** 2;
+    const k = this.shift ? Math.min(1, Math.max(0, (nowRef - this.shiftFrom) / (this.shiftFor || this.beat || 0.5))) : 1, hit = W * HIT_AT + this.shift * (1 - k) ** 2;
     let due = null; for (const g of this.groups) if (!g.grace && !g.state && g.t > nowRef - 0.12) { due = g; break; }
     const soon = this.beat || 0.5;
     for (const g of this.groups) {
@@ -2771,7 +2791,7 @@ const MUSIC_MOTION = true;
 const FRAME_LEAD = 1 / 60;
 const heardLag = (ac) => Math.min(0.1, Math.max(0, ac.outputLatency || 0));
 const musicMotion = {
-  last: -1, onT: 0, line: null, vib: null, fd: null, ghost: null,
+  last: -1, gone: -1, onT: 0, line: null, vib: null, fd: null, ghost: null,
   css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
   ms(name, d) { const v = parseFloat(this.css(name)); return Number.isFinite(v) ? v : d; },
   pos(n) { return n && n.string && !n.under ? (n.finger ? { x: neckX(n.midi, n.string), y: neckY(n.string) } : { x: NECK.nut + 24, y: neckY(n.string), open: true }) : null; },
@@ -2782,6 +2802,7 @@ const musicMotion = {
     if (ci !== this.last) { this.last = ci; this.onT = n.t; this.onset(n, Math.max(0, (now - n.t) / speed)); }
     if (reduceMotion) return;
     this.shake(n, (now - this.onT) / speed);
+    if (MOTION.DOT_GLIDE) { this.glide(n, notes[ci + 1], ci, now, speed); return; }
     this.slide(n, notes[ci + 1], now, speed);
   },
   onset(n, late) {
@@ -2851,7 +2872,16 @@ const musicMotion = {
     this.ghost.setAttribute('cx', (a.x + (b.x - a.x) * e).toFixed(2)); this.ghost.setAttribute('cy', (a.y + (b.y - a.y) * e).toFixed(2));
     this.ghost.style.opacity = String(e);
   },
+  // DOT_GLIDE: the lesson's one dot leaves so that it lands just before the next sound (js/glide.js glidePlan)
+  glide(n, nx, ci, now, speed) {
+    const a = this.pos(n), b = this.pos(nx); if (this.gone === ci || !a || !b) return;
+    const gap = (nx.t - n.t) / speed, t = (now - n.t) / speed, plan = glidePlan(gap, Math.hypot(b.x - a.x, b.y - a.y));
+    if (t < plan.leave) return;
+    this.gone = ci; lessonDot().go(nx, plan.dur ? Math.min(plan.dur, Math.max(0, plan.leave + plan.dur - t)) : 0);
+  },
   reset() {
+    if (MOTION.DOT_GLIDE && this.gone >= 0 && this.last === this.gone) lessonDot().go(lessonDot.n);   /* stopped on the way: back to the note on the card */
+    this.gone = -1;
     this.last = -1; const note = $('#bigNote'); if (note) { note.classList.remove('lit'); delete note.dataset.i; }
     if (this.vib) this.vib.remove(); if (this.line && this.line.isConnected) this.line.setAttribute('x2', NECK.W);
     if (this.fd) { this.fd.removeAttribute('transform'); this.fd.style.opacity = ''; }
@@ -3217,6 +3247,7 @@ function coachDot(f) {
   if (!n || !n.string || !(f.f0 > 0 && f.conf > 0.8 && f.db > -55)) return;
   const d = hzToMidi(f.f0) - n.midi;
   if (Math.abs(d) > 1.5) { g.style.display = 'none'; return; }
+  if (MOTION.DOT_GLIDE) { lessonDot().live({ x: Math.max(NECK.nut + 6, Math.min(NECK.W - 8, neckX(n.midi + d, n.string))), y: neckY(n.string) }, Math.abs(d) < 0.25); return; }
   const x = Math.max(NECK.nut + 6, Math.min(NECK.W - 8, neckX(n.midi + d, n.string)));
   g.setAttribute('transform', `translate(${x.toFixed(1)},${neckY(n.string)})`);
   g.style.display = ''; g.classList.toggle('ok', Math.abs(d) < 0.25);
@@ -3790,13 +3821,14 @@ const practice = {
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
   startAlong(loopRestart) {
     const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes, { splitRepeats: SPLIT_REPEATS });
-    lane.build(groups, songBeat(notes)); if (!loopRestart) lane.fitRest(notes[0].t - 3 * songBeat(notes) - 0.3 * speed);   // LANE_REST: the strip leaves from where it rested
+    const run = MOTION.RUN_UP && loopRestart ? runUp(songBeat(notes) / speed, !!(loopSay.cue && loopSay.cue.until > performance.now())) : null;   // RUN_UP (js/glide.js)
+    lane.build(groups, songBeat(notes), run ? run.beats : 3); if (run) lane.fitRun(notes[0].t - (run.seconds + 0.08) * speed); else if (!loopRestart) lane.fitRest(notes[0].t - 3 * songBeat(notes) - 0.3 * speed);   // LANE_REST: the strip leaves from where it rested
     // a loop restart has no count-in (2026-11-29, the owner: "it keeps changing too fast"; kept 2026-12-11: the hit line
     // now pulses on every beat, so the beat is visible between loops)
     // LOOP_LEAD (2026-12-11, the owner: "it starts on the note ... it should be empty or one second before, the player moving
     // until it reaches the first note"; his takes: the first note of every restart was missed, so a 4-note line never got
     // past 75% and Loop never sped up): a restart gives the notes LOOP_LEAD s to slide to the line, still without clicks
-    const beat = songBeat(notes) / speed, count = loopRestart ? 0 : 3, lead = loopRestart && LOOP_LEAD ? LOOP_LEAD_S : 0;
+    const beat = songBeat(notes) / speed, count = loopRestart ? 0 : 3, lead = run ? run.seconds : loopRestart && LOOP_LEAD ? LOOP_LEAD_S : 0;
     const t0 = ac.currentTime + (loopRestart ? 0.08 + lead : 0.3);
     // COUNT_SUB (2026-12-11, his takes at 40%: the first note 0.3-1.4 s late; a second design review): when a beat is
     // longer than 1 s the count-in also ticks softly between beats, so the pulse can be felt (same length, same numbers)
@@ -3815,11 +3847,11 @@ const practice = {
     say('');
     if (loopSay.cue && loopSay.cue.until > performance.now()) say(loopSay.cue.text, 'warn');   // LOOP_CUE: the loop's word stays on the stage
     this.dueI = null; this.pLast = null;
-    const laneEl = $('#lane'), cin = $('#countIn'), dots = $('#cinDots'), dotEls = [...dots.children];
-    const tick = () => {
+    const laneEl = $('#lane'), cin = $('#countIn'), dots = $('#cinDots'), dotEls = [...dots.children], even = evenClock(), main = groups.filter((g) => !g.grace);
+    const tick = (frameMs) => {
       if (!this.active) return;
       const nowReal = ac.currentTime - this.alongStart, nowRef = nowReal * speed + this.base;
-      lane.update(nowRef);
+      lane.update(MOTION.DOT_GLIDE ? (even(ac.currentTime, frameMs) - this.alongStart) * speed + this.base : nowRef);
       // BEAT_PLUCK (2026-12-12, motion.md F2 / fix 2: the pulse peaked 83 ms after the click and stayed 250 ms): the fret is
       // set every frame from the audio clock, p = exp(-phase / 0.11 s), phase measured from when the click is heard
       // (outputLatency); peak on the beat, under 10% by 0.25 s. Count-in beats a little stronger. Reduce Motion: no growth.
@@ -3840,11 +3872,12 @@ const practice = {
       } else {
         if (cin.textContent) { cin.textContent = ''; dots.classList.remove('on'); }
         // the big card shows the note coming to the line next (or the one sounding right now)
-        const due = groups.find((g) => !g.grace && g.t > nowRef - 0.12);
+        const due = MOTION.DOT_GLIDE ? main.find((g, k) => g.t > nowRef - nextAfter(main[k + 1] ? main[k + 1].t - g.t : 1)) : groups.find((g) => !g.grace && g.t > nowRef - 0.12);
         if (due && this.dueI !== due.i) {
           this.dueI = due.i;
           const k = groups.indexOf(due);
-          showBig(due, groups.slice(k + 1).filter((g) => !g.grace).slice(0, 3), due.count > 1 ? ` · ${xLabel(due)}` : '');
+          drawBig.sec = Math.max(0, (due.t - nowRef) / speed - LAND);   /* DOT_GLIDE: the finger is there before its sound */
+          showBig(due, groups.slice(k + 1).filter((g) => !g.grace).slice(0, 3), due.count > 1 ? ` · ${xLabel(due)}` : ''); drawBig.sec = undefined;
         }
         for (const g of groups) if (!g.grace && g.state !== 'ok' && nowRef - (g.t + g.dur) > 0.45 * speed + 0.15) { if (g.state !== 'miss' && g.state !== 'bad' && !String(g.state || '').startsWith('close')) lane.mark(g, 'miss'); }
       }
@@ -3901,7 +3934,7 @@ const practice = {
     const ref = sectionNotes();
     const played = this.played.filter((p) => p.t > this.alongStart - 0.5 && p.t < this.alongEnd + 0.35);
     if (!played.length) {
-      lessonTime.chosen = true; lessonTime();
+      lessonTime.chosen = true; lessonTime.round = loopOn() && !(TIME_EXIT && (this.missRun || 0) >= 2); lessonTime(); lessonTime.round = false;
       this.missRun = (this.missRun || 0) + 1;   // TIME_EXIT: a take with nothing heard counts as missed too
       if (loopOn() && TIME_EXIT && this.missRun >= 3) { this.missRun = 0; repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true); }
       else if (loopOn()) this.start('along', { loopRestart: true });
@@ -3973,7 +4006,7 @@ const practice = {
     const nl = nextJoin || (lineNo === 'all' ? null : endLine < lineCount() ? endLine + 1 : lineCount() > 1 ? 'all' : null);   // one line: no "whole" that repeats it
     const toNext = () => go(`#/lesson/${nl}/listen`, true);
     const again = (sp, loopRestart = false) => () => {
-      timeSpeed = sp; lessonTime.chosen = true; renderLesson(); practice.start('along', { loopRestart });
+      timeSpeed = sp; lessonTime.chosen = true; lessonTime.round = loopRestart; renderLesson(); lessonTime.round = false; practice.start('along', { loopRestart });
     };
     if (guideResult(clean, again(slowerThan(speed)))) return;
     if (clean && nextJoin) acts.push({ label: lineLabel(nextJoin) + ' ›', primary: true, fn: toNext });

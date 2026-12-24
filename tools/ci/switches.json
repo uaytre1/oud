@@ -114,6 +114,8 @@
  "ear.js SPIKE_FOLD": true,
  "fast-picks.js FAST_PICKS.ON": false,
  "fast-picks.js FAST_PICKS.SURE": true,
+ "glide.js MOTION.DOT_GLIDE": true,
+ "glide.js MOTION.RUN_UP": true,
  "keep-data.js OLD_UPLOADS_SAFE.ON": true,
  "key-witness.js KEY_WITNESS.ON": true,
  "key-witness.js KEY_WITNESS.FULL": true,
