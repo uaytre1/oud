@@ -636,7 +636,7 @@ export class Listener {
     this.earTap.getFloatTimeDomainData(this.earBuf);
     const same = (a, b) => [0, 12, -12].some((k) => Math.abs(a - b - k) < 0.6), J = this.ear.judge, found = this.ear.hear(this.earBuf, now);
     for (const f of found) {
-      if (this.ear.gone({ t: f.t, rise: this.ear.clicked(f.t) }, this.earBuf, now)) continue;   // KNOCK_GONE
+      if (f.p < J.no && this.ear.gone({ t: f.t, rise: this.ear.clicked(f.t) }, this.earBuf, now)) continue;   // KNOCK_GONE
       this.earHold = this.earHold.filter((n) => Math.abs(n.t - f.t) >= 0.1 || same(n.midi, f.midi));   // it read the noise, the string says otherwise
       const held = this.earHold.find((n) => Math.abs(n.t - f.t) < 0.12);
       if (held && !this.earSaid.some((q) => q.old && Math.abs(q.t - f.t) < 0.12)) { this.earHold = this.earHold.filter((n) => n !== held); this._told(held); if (f.p > J.no) this.ear.sure(held.midi, held.t); this.onNote && this.onNote({ ...held, ear: f.p }); continue; }
