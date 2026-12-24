@@ -2161,6 +2161,7 @@ function say(text, cls = '') {
   const mk = text && SAY_MARK[text[0]] && text[1] === ' ' ? text[0] : '';
   const body = mk ? `<span aria-hidden="true">${mk}</span><span class="sr-only">${SAY_MARK[mk]}</span> ${arSpan(text.slice(2))}` : text ? arSpan(text) : '';
   const m = $('#msg'), html = text ? `<span>${body}</span>` : '';
+  if (text && text.length > 60) cls = `long ${cls}`.trim();   // SF_CLEAN (js/notes.js): a whole sentence is set smaller
   if (m.innerHTML === html && m.className === 'msg ' + cls) return;   // same words: do not redraw (no flicker)
   m.innerHTML = html; m.className = 'msg ' + cls;
 }

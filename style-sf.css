@@ -18,19 +18,19 @@ html.sf-on .sf-in { display: inline-block; font-size: var(--t-sub); margin-inlin
 
 /* ---- the lesson: the line's chips (Listen, Slowly, the whole song, warm-ups, scales, drills, Today's lesson) ---- */
 /* the label costs a row 10 px, not 20 (13 with the air under ي): the name, the label and the strokes stand closer, so the note and the neck keep their size */
-html.sf-on #lesson #stage #strip { gap: 5px 6px; padding-top: 8px; }
-@media (max-width: 767px) { html.sf-on #lesson:not([data-step=listen]) #stage #strip { margin-top: 4px; } }
+html.sf-on:not(.sf-clean) #lesson #stage #strip { gap: 5px 6px; padding-top: 8px; }
+@media (max-width: 767px) { html.sf-on:not(.sf-clean) #lesson:not([data-step=listen]) #stage #strip { margin-top: 4px; } }
 @media (min-width: 768px) and (min-height: 600px) { #lesson #stage .big > .sf-key { grid-area: where; margin-top: 46px; } }   /* a tablet's grid: right under the label it explains */
-html.sf-on #lesson #stage #strip .chip { padding: 1px 6px; }
-html.sf-on #lesson #stage #strip .chip .ar { line-height: 1.08; }
-html.sf-on #lesson #stage #strip .chip .sf { display: block; margin: 3px 0 0; font-size: var(--t-row); line-height: 18px; color: inherit; }
-html.sf-on #lesson #stage #strip .chip .rs, html.sf-on #lesson #stage #strip .chip .x { height: 14px; line-height: 14px; margin-top: 0; }
+html.sf-on:not(.sf-clean) #lesson #stage #strip .chip { padding: 1px 6px; }
+html.sf-on:not(.sf-clean) #lesson #stage #strip .chip .ar { line-height: 1.08; }
+html.sf-on:not(.sf-clean) #lesson #stage #strip .chip .sf { display: block; margin: 3px 0 0; font-size: var(--t-row); line-height: 18px; color: inherit; }
+html.sf-on:not(.sf-clean) #lesson #stage #strip .chip .rs, html.sf-on:not(.sf-clean) #lesson #stage #strip .chip .x { height: 14px; line-height: 14px; margin-top: 0; }
 /* the longest lines, where the app already draws the note and the neck smaller: the label one size down, so no line scrolls that did not before */
-html.sf-on #lesson.fit-b #stage #strip { gap: 3px 4px; margin-top: 6px; }
-html.sf-on #lesson.fit-b #stage #strip .chip { padding-inline: 4px; min-width: 48px; }
-html.sf-on #lesson.fit-b #stage #strip .chip .sf { margin-top: 2px; font-size: var(--t-sub); line-height: 16px; }
-html.sf-on #lesson #stage .big-where { min-height: 34px; margin-top: 0; }
-html.sf-on #lesson #stage .big-where .sf-big { line-height: 34px; }
+html.sf-on:not(.sf-clean) #lesson.fit-b #stage #strip { gap: 3px 4px; margin-top: 6px; }
+html.sf-on:not(.sf-clean) #lesson.fit-b #stage #strip .chip { padding-inline: 4px; min-width: 48px; }
+html.sf-on:not(.sf-clean) #lesson.fit-b #stage #strip .chip .sf { margin-top: 2px; font-size: var(--t-sub); line-height: 16px; }
+html.sf-on:not(.sf-clean) #lesson #stage .big-where { min-height: 34px; margin-top: 0; }
+html.sf-on:not(.sf-clean) #lesson #stage .big-where .sf-big { line-height: 34px; }
 html.sf-on #lesson.byear:not(.reveal) #stage .sf-key, html.capture .sf-key { display: none; }
 
 /* ---- In time: the moving chips ---- */
@@ -109,3 +109,12 @@ html.sf-on #lesson #stage .be-hint .sf-big { color: var(--text); }
 html.sf-on .tq-line .wr-chip { padding-inline: 5px; }
 html.sf-on .tq-line .wr-chip .sf { font-size: var(--t-sub); }
 html.sf-on .tq-line { gap: 4px; }
+
+/* SF_CLEAN (js/notes.js; the owner, 24 December: "too crowded"): the lesson looks as it did before the labels. String and finger stand once, in the
+   line under the note, in that line's own size and weight; the row of notes shows names only. The moving lane has no such line, so its chips keep theirs */
+html.sf-on.sf-clean #lesson #stage #strip .chip .sf, html.sf-on.sf-clean #lesson #stage .sf-key { display: none; }
+html.sf-on.sf-clean #lesson #stage .big-where .sf-big { font: inherit; }
+html.sf-on.sf-clean #lesson #stage .lchip .sf { font-weight: 500; }
+/* a whole sentence (the microphone is off) is help, not a verdict: small enough to read as one, and nothing competes with it */
+html.sf-clean #lesson #stage .msg.long { font: 600 var(--t-card)/1.4 var(--ui); text-wrap: balance; }
+html.sf-clean #lesson #stage .msg.long.bad ~ .big-where { visibility: hidden; }
