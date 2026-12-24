@@ -51,6 +51,7 @@ Our own values stand in the "Motion standard" of `docs/memory/teaching-and-ui/qu
 ## 5. How to build it (every time, in this order)
 1. **One line:** who, what do they do here, what do they hold in their hands, what is the ONE thing. For us: a beginner, oud in both arms, phone a metre away.
 2. **Look at real ones:** 2 or 3 good apps doing the same job (the team's saved pictures, see REFERENCE HUNT). Write what to borrow as a number ("the note is a third of the height"), never "the style". Do not copy their brand.
+   Then **the inventory from the code, not from the picture**: every button and row the screen has now, also below the edge. Each one is ticked off in the new plan: stays, or behind which tap. What goes behind a tap is named on its row.
 3. **Plan before code:** the order 1, 2, 3; a rough box drawing; which tokens; what is taken away. Is it what you would make for any app? Change that part.
 4. **Three plans that really differ** (another first thing, another layout, not another colour) when a whole screen is new. Pick by part 2, say why.
 5. **Build with the real content:** the longest Arabic title, 7 notes on a line, 6 strings, an empty list.
@@ -70,4 +71,11 @@ Save the picture in the team's private folder of references, never in this repo.
 
 Sources: [OpenAI, designing frontends](https://developers.openai.com/blog/designing-delightful-frontends-with-gpt-5-4), [OpenAI, frontend prompt](https://developers.openai.com/api/docs/guides/frontend-prompt),
 [Emil Kowalski, animation standards](https://github.com/emilkowalski/skills/blob/main/skills/review-animations/STANDARDS.md), [Google Research, simple and familiar designs](https://research.google/blog/users-love-simple-and-familiar-designs-why-websites-need-to-make-a-great-first-impression/).
-The numbers for gaps, sizes and shares are our choice, not a law of science. Parts 1 to 3 have not yet been tried against the owner's taste.
+The numbers for gaps, sizes and shares are our choice, not a law of science. 
+
+## 8. Tried
+2026-12-25, "make the practice page more simple and professional, it should look really good", same model, once with this page and once with only `docs/memory/teaching-and-ui/quality.md`. Two judges who did not know which was which both took the one made
+with this page (77 % and 65 % sure): one clear thing, looks like an oud app. Both designs went from 14 visible things to tap to 5. One trial is a sign, not proof, and the owner has not chosen yet. Its faults, now rules:
+- A picture serves the action: it may not pull the eye away from the main button, and it is composed (cut on purpose, not a sliced neck), also at 320 px.
+- A drawing nobody can read (24 thin lines for "8 notes, 3 strokes") is decoration. Give it a word or leave it out.
+- No loose band of empty room above the main thing: 24 to 48 px under the title.
