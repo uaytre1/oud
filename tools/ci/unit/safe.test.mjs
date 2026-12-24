@@ -12,6 +12,7 @@ class El {
   addEventListener(k, f) { (this.on[k] ||= []).push(f); } contains() { return false; } focus() {} querySelector() { return null; } querySelectorAll() { return []; }
   set innerHTML(v) { this.kids = []; this.text = String(v).replace(/<[^>]*>/g, ' '); } get innerHTML() { return this.text; }
   set textContent(v) { this.text = String(v); this.kids = []; } get textContent() { return this.text + this.kids.map((k) => ' ' + (k.textContent ?? k)).join(''); }
+  get children() { return this.kids.filter((k) => k instanceof El); }
   all() { return [this, ...this.kids.flatMap((k) => (k.all ? k.all() : []))]; }
   async click() { for (const f of this.on.click || []) await f({}); }
 }
@@ -226,11 +227,17 @@ test('takes that cannot be read are not "no takes"', async () => { const { takes
 const { createCoach } = await import('../../../js/coach.js');
 const els = new Map();
 async function writer({ full = false } = {}) {
+  globalThis.ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {} };
+  // the ear exercises (js/ear-exercises.js) build onto the Call and response screen when the coach is made: its parts are there too
+  // (only while the coach is made: afterwards a missing part is missing again, as in the other tests)
+  const was = El.prototype.querySelector; El.prototype.before = El.prototype.after = () => {};
+  El.prototype.querySelector = function (x) { const kids = this.parts ||= new Map(); if (!kids.has(x)) kids.set(x, new El()); return kids.get(x); };
   const $ = (q) => { if (!els.has(q)) els.set(q, new El()); return els.get(q); }; els.clear();
   const said = [], listener = { start: async () => true, stop() {} };
   const store = { get: (k, d) => { const v = localStorage.getItem('oudcoach.' + k); return v == null ? d : JSON.parse(v); }, set: (k, v) => { if (writer.full) return false; localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); return true; } };
   writer.full = full;
   const c = createCoach({ $, $$: () => [], el: (t) => new El(t), store, listener, audioCtx: () => ({}), playNote() {}, stopAll() {}, nameOf: () => ({ ar: '' }), NOTES, SONGS: [], buildPass: () => ({ notes: [] }), useSong: (x) => x, neckSVG: () => '', neckX: () => 0, neckY: () => 0, NECK: {}, go() {}, toast: (m) => said.push(m), setSong() {}, ctx: () => ({}), refHz: () => 440, dayNote() {} });
+  El.prototype.querySelector = was;
   c.write.render();
   return { w: c.write, said, phrases: () => store.get('myPhrases', []), play: async () => { await c.write.start(); [62, 64, 65, 67].forEach((midi, i) => listener.onNote({ t: i * 0.5, midi, spread: 0 })); c.write.stop(true); } };
 }
