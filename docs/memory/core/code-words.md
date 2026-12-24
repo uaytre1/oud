@@ -31,6 +31,7 @@ How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD
 | ready to go live? | GO / NO-GO |
 | it is getting worse | STOP WORK |
 | a new chat takes over | HANDOVER |
+| I'm going to sleep, keep working | NIGHT SHIFT |
 | make the papers match reality | AS-BUILT |
 | don't repeat mistakes | LESSONS LEARNED |
 
@@ -203,6 +204,20 @@ Write for someone who knows nothing.
 5. The giver corrects the 5 lines. Only then is it handed over.
 
 PROOF: `HANDOVER: file ..., said back by ..., corrections ...`
+
+### NIGHT SHIFT
+Say: night shift, night run, AFK
+Hears: im going to sleep, going to bed, while i sleep, overnight
+Our version, in place of the one in `tools/guard/agent-protocols.md`. The `/overnight` routine and the newest standing orders lead.
+1. Write one page first: goals in order, publish yes or no, the screens to repair by name, usage stops, number of helpers.
+2. Spend the first two hours on what is nearly ready. Then at most two new ideas, chosen by ERROR ANALYSIS.
+3. A gain counts only above 2 notes, with no song worse and no more invented notes. Check it on recordings it was not built on.
+4. After 3 failed tries: save the try on its branch, write it in the failed list, take the next task.
+5. PERMIT, HOLD POINT and every other "wait for the owner" become: park it with your own recommendation, go on elsewhere.
+6. Screens at night: repairs from `TODO.md` only, looked at in phone size on the busiest screen. Never a new look.
+7. No new kinds of files: decisions, failures and the report go where this project already keeps them.
+
+PROOF: `NIGHT SHIFT: live ..., score before ... after ..., failed ..., parked for the owner ..., not tested ...`
 
 ### AS-BUILT
 Say: as-built, as built

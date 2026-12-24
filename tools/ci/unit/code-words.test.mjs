@@ -20,6 +20,11 @@ test('a word that both files have is loaded once, in our own version', () => {
   const t = say('hold point');
   assert.equal(t.split('### HOLD POINT').length, 2);
 });
+test('the night word is ours: it parks what waits for the owner and adds no new files', () => {
+  const t = say('night shift');
+  assert.match(t, /The `\/overnight` routine/);
+  assert.doesNotMatch(t, /BLOCKED\.md/);
+});
 test('Claude gets the same words as Codex', () => {
   assert.match(say('error analysis', 'agent_guard.py'), /Group the causes and count them/);
 });
