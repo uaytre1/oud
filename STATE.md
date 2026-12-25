@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.984 (Claude, live since 25 December 2026, 13:14)
+## Live now: build 2026-12-23.985 (Claude, live since 25 December 2026, 13:19)
+- Found by a fourth fresh reviewer (25 of 25 first plucks). The same sounds again, a quarter of the set: wrong names 2 > 0 on such first plucks; all others as before within chance (named right 234 to 237 of 330; soft plucks in noise vary from run to run). "Tighten" on a right string 1 of 1,334, for 0.03 seconds.
+- Looked at on 390, 320 and 844 px: nothing cut, and no peg is lit while two strings are possible. `FIRST_BOTH` (js/tuner.js). Not on a real phone.
+- Way back: the restore tag before-985, or its switch off.
+
+## Before that: build 2026-12-23.984 (Claude, live since 25 December 2026, 13:14)
 - Found by a fourth fresh reviewer, whose sounds were run again: "Tighten" on a right or too high string 9 > 0 of 1,334 plucks. The peg turned while the string rings: followed as fast as before (at most 0.15 s after the note). Named right 235 > 237 of 330.
 - `CALM_DIP` (js/tuner.js). Not on a real phone, no real peg.
 - Way back: the restore tag before-984, or its switch off.
