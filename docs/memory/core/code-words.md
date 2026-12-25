@@ -403,25 +403,23 @@ PROOF: `HANDOVER: file ..., said back by ..., corrections ...`
 ### NIGHT SHIFT
 Say: night shift, night run, AFK
 Hears: im going to sleep, going to bed, while i sleep, overnight
-Our version, in place of the one in `tools/guard/agent-protocols.md`. The `/overnight` routine and the newest standing orders lead.
-His going to sleep is the whole order: set all of this up without asking. It also ends an older pause, unless he says otherwise.
-0. Set up: (a) the page HANDOVER/TONIGHT.md in the team folder, written with the Edit or Write tool (the chat that writes it runs the night):
-   `Status: ON`, the goals in order as `- [ ]` lines, publish yes or no, screens to repair by name, usage stops, number of helpers, and
-   "Where I am". If a page with `Status: READY` waits there, use it. No goals given: take them from the newest handover and `TODO.md`.
-   (b) The Mac kept awake, and one line to him if it is not on the charger. (c) Two wake-ups an hour that say "Night check: read
-   HANDOVER/TONIGHT.md and go on" (they also bring the work back after a usage limit).
-1. After every step, update the page: done, half done (branch, commit), next exact step. The guard shows it again after the chat was
-   shortened, and does not let that chat stop while goals are open. A finished list is not a stop (order 273): the last goal is always
-   REFINE ROUNDS (a fresh critic, the worst fault, mend, compare, keep only what is better, next), never ticked. `Status: OFF` only when he says stop.
-   Every change: its own build, restore tag and on/off switch. A really new look: built with its switch off, pictures for the morning.
-   Every job, from the first to the last, goes: CHECK FIRST, BASELINE, its own method, LOOP (one change, test, keep only what is better, until its stop
-   rule), FAT, PROOF OF WORK, PUBLISH or ROLLBACK, then update the page and read it again. Copy this line onto a new night page.
-2. Spend the first two hours on what is nearly ready. Then at most two new ideas, chosen by ERROR ANALYSIS.
-3. A gain counts only above 2 notes, with no song worse and no more invented notes. Check it on recordings it was not built on.
-4. After 3 failed tries: save the try on its branch, write it in the failed list, take the next task.
-5. PERMIT, HOLD POINT and every other "wait for the owner" become: park it with your own recommendation, go on elsewhere.
-6. Screens at night: repairs from `TODO.md` only, looked at in phone size on the busiest screen. Never a new look.
-7. No new kinds of files: decisions, failures and the report go where this project already keeps them.
+Ours, in place of the one in `tools/guard/agent-protocols.md`. The `/overnight` routine and the newest standing orders lead.
+His going to sleep is the whole order: set it up without asking. It ends an older pause.
+0. (a) The page HANDOVER/TONIGHT.md, written with Edit or Write (that chat runs the night): `Status: ON`, goals as `- [ ]` lines, publish yes or
+   no, screens to repair, usage stops, helpers, "Where I am". A page with `Status: READY` is used. No goals given: newest handover and `TODO.md`.
+   (b) Mac kept awake; say if it is not charging. (c) Two wake-ups an hour: "Night check: read HANDOVER/TONIGHT.md and go on".
+   (d) In the good-night reply at most 3 yes or no questions that free the biggest finished or blocked work, with your advice. Never wait.
+1. After every step update the page: done, half done (branch, commit), next step. Last goal, never ticked: REFINE ROUNDS (fresh critic, worst
+   fault, mend, compare, keep only what is better). `Status: OFF` only when he says stop. Every change: own build, restore tag, on/off switch.
+   Every job: CHECK FIRST, BASELINE, its method, LOOP, FAT, PROOF OF WORK, PUBLISH or ROLLBACK, page. Copy this line onto a new page.
+2. THE MIX. First one thing he asked for most and will see or hear in the morning. Then what is nearly ready, then at most two new ideas, by
+   ERROR ANALYSIS. No area gets more than a third of the builds; do not chase a score that one rule holds down. Every night: a critic for SCREENS
+   and one busy screen refined (6). Before a usage pause (85 %) start long Mac-only tests, so that no pause is empty.
+3. A gain counts above 2 notes, no song worse, no more invented notes, on recordings it was not built on.
+4. After 3 failed tries: save the branch, write it in the failed list, next task.
+5. PERMIT, HOLD POINT, "wait for the owner": park it with your advice, go on elsewhere.
+6. Screens: repairs and refining of the look he knows, at phone size. A really new look: switch OFF, pictures for the morning.
+7. No new kinds of files. The report: first at most 3 things he will notice, then what he asked for that did NOT move and why; the rest counted.
 
 PROOF: `NIGHT SHIFT: live ..., score before ... after ..., failed ..., parked for the owner ..., not tested ...`
 
