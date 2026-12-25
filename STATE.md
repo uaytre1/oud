@@ -32,7 +32,11 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.966 (Claude, live since 25 December 2026, 07:00)
+## Live now: build 2026-12-23.967 (Claude, live since 25 December 2026, 07:02)
+- Measured at 390x844, 320x568 and 844x390: nothing cut, the button stays on the screen. `HELP_WHOLE` (js/tuner.js, style-tuner.css). Not on a real iPhone.
+- Way back: the restore tag before-967, or its switch off.
+
+## Before that: build 2026-12-23.966 (Claude, live since 25 December 2026, 07:00)
 - In songs nothing changes: in 54 real takes 12 of 237 right ticks came from such a reading, and one of them was loud and a rightly played note (a first form of this mend would have refused it: found by playing the takes before and after). The takes are now the same, tick for tick.
 - `OWN_LOW` (js/analyze.js, asked in js/app.js `waitNote`). The same note an octave lower (string 5 صول for string 2) still counts. Not on a real phone.
 - Way back: the restore tag before-966, or its switch off.
