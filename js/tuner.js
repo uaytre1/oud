@@ -257,6 +257,12 @@ export const lowFifth = (h) => (h == null || h > 43 - LOW5_FROM / 100 || h < 37 
 export const TIGHTEN_SURE = true, TAP_LOW = 150, LIKE_MAX = 315;
 /** octave check: which of the two open strings is named, and how far it is from the other's octave. dL, dH: cents each lies from its own note */
 export const octBlame = (dL, dH) => (TIGHTEN_SURE && Math.abs(dL) > Math.abs(dH) ? { low: true, cents: dL - dH } : { low: false, cents: dH - dL });
+// LOOSEN_SURE (25 December 2026, the same reviewer): string 4 a half step too low sounds like string 5 a half step too high, and heard "String 5, Loosen".
+// "Loosen" from HIGH_ASK cents on now asks "Which string is it?" too, when a string above that has no tick yet would sound the same by being up to
+// LOW_MAX too low. A small "Loosen" needs no question. OFF (false) = build 963.
+export const LOOSEN_SURE = true, HIGH_ASK = 50, LOW_MAX = 150;
+export const lowLikes = (strings, s, cents, ticked = () => false) => (LOOSEN_SURE && cents >= HIGH_ASK ? strings.filter((x) => x.midi > s.midi && !ticked(x.n) &&
+  (x.midi - s.midi) * 100 - cents > 0 && (x.midi - s.midi) * 100 - cents <= LOW_MAX) : []);
 const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
@@ -915,7 +921,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
         if (val < -SHARP_MAX) { word = 'Too low'; hint = `Is this string ${names}?`; }
       }
       // SURE_STRING: "Tighten" only to a string that is surely this one
-      const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => tunedNow.has(n), v.oct) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
+      const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => tunedNow.has(n), v.oct) : SURE_STRING && !tr.locked && suggest !== s.n && word === '↓ Loosen' ? lowLikes(tr.strings, s, val, (n) => tunedNow.has(n)) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
       if (R.length && v.late) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: '', hear: hearOf(L || s) }; }   // not settled in this pluck yet, or the same pluck fading under a new name: no command and no question
       if (R.length && R.some((x) => x.n === suggest)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
       if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b) }; return askView(); }
