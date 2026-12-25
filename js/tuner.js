@@ -249,10 +249,18 @@ export const OLD_WORD = true, OLD_WORD_N = 3;
 export const LOW5_ASK = true, LOW5_FROM = 50;
 /** which low note a string 5 heard at pitch h may be (index in STRING5_OPTIONS), null = it is صول or nothing we know */
 export const lowFifth = (h) => (h == null || h > 43 - LOW5_FROM / 100 || h < 37 ? null : h >= 40.4 ? 1 : h >= 39.4 ? 2 : 3);
+// TIGHTEN_SURE (25 December 2026, a fresh reviewer): four ways were left in which a string that is right or too high still heard "Tighten".
+// 1 Its peg tapped, a right low دو on string 6: "501 cents low": now the question "Low دو on string 6?" (from TAP_LOW cents on), and no
+//   command at all to a tapped string more than SHARP_MAX low. 2 A string with its tick, turned far too high, was the next string "low": the
+//   cents and the needle stay, the word is "Too low", and the hint names the other string. 3 The octave check blamed the upper string when the low
+//   one was too high: now the one further from its own note is named. 4 A string exactly 300 too high: LIKE_MAX. OFF (false) = build 962.
+export const TIGHTEN_SURE = true, TAP_LOW = 150, LIKE_MAX = 315;
+/** octave check: which of the two open strings is named, and how far it is from the other's octave. dL, dH: cents each lies from its own note */
+export const octBlame = (dL, dH) => (TIGHTEN_SURE && Math.abs(dL) > Math.abs(dH) ? { low: true, cents: dL - dH } : { low: false, cents: dH - dL });
 const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
-  ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= SHARP_MAX) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= SHARP_MAX))) : []);
+  ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)))) : []);
 
 /** Turns frames into a steady reading: which string, how many cents, live / held / waiting. */
 export class StringTracker {
@@ -667,7 +675,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (m != null && Math.abs(m - oct.low - 12) < 0.7) oct.s.push(m);
       if (oct.s.length >= 20) {
         const c = Math.round((median(oct.s.slice(-20)) - oct.low - 12) * 100), ok = Math.abs(c) <= (p.d === 0 ? OCT_OPEN : OCT_FRETTED);
-        oct.res.push(ok); oct.ok = ok; oct.cents = c; oct.until = t + 2.8; draw(true);
+        oct.res.push(ok); oct.ok = ok; oct.cents = c; oct.blame = p.d === 0 ? octBlame((oct.low - p.L.midi) * 100, (oct.low + 12 - p.H.midi) * 100 + c) : null; oct.until = t + 2.8; draw(true);
       }
     }
   }
@@ -680,9 +688,9 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const p = oct.pairs[oct.i], head = `Octave ${oct.i + 1} of ${oct.pairs.length}`;
     const hi = `string ${p.H.n}${p.d ? ` · finger ${FING[p.d]}` : ''}`;
     if (oct.until) {
-      const c = oct.cents;
+      const low = !!(oct.blame && oct.blame.low), c = low ? -oct.cents : oct.cents, X = low ? p.L : p.H;   // TIGHTEN_SURE
       return { state: oct.ok ? 'ok' : 'far', str: head, note: p.ar, latin: '', val: c,
-        word: oct.ok ? '✓ Same note' : p.d === 0 ? (c < 0 ? `↑ Tighten string ${p.H.n}` : `↓ Loosen string ${p.H.n}`) : (c < 0 ? '↑ Finger toward the body' : '↓ Finger toward the pegs'),
+        word: oct.ok ? '✓ Same note' : p.d === 0 ? (c < 0 ? `↑ Tighten string ${X.n}` : `↓ Loosen string ${X.n}`) : (c < 0 ? '↑ Finger toward the body' : '↓ Finger toward the pegs'),
         cents: oct.ok ? `Strings ${p.L.n} and ${p.H.n} agree` : `${Math.abs(c)} cents ${c < 0 ? 'low' : 'high'}${p.d ? ` (or string ${p.H.n} is ${c < 0 ? 'low' : 'high'})` : ''}`, hint: '' };
     }
     if (oct.stage === 0) return { state: 'listen', str: head, note: p.L.ar, latin: latinName(p.L.midi), word: `Open string ${p.L.n}`, cents: 'Pluck it and let it ring', hint: '' };
@@ -901,12 +909,19 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
           return o.length || !refPitch || refDeclined ? { ...base, state: 'listen', word: 'Listening…' } : { ...base, state: 'check', word: 'Pluck another string' };
         }
       }
+      if (TIGHTEN_SURE && word === '↑ Tighten' && tr.locked === s.n && val < -TAP_LOW) {
+        const fix = s.n === 6 ? lowFix(s.midi + val / 100) : null;
+        if (fix) { ask = null; return { state: 'check', held: v.mode === 'hold', val: null, str: 'String 6', note: fix.low, latin: '', word: `Low ${fix.low} on string 6?`, cents: 'Your oud has another low string', hint: '', fix }; }
+        if (val < -SHARP_MAX) { word = 'Too low'; hint = `Is this string ${names}?`; }
+      }
       // SURE_STRING: "Tighten" only to a string that is surely this one
       const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => tunedNow.has(n), v.oct) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
       if (R.length && v.late) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: '', hear: hearOf(L || s) }; }   // not settled in this pluck yet, or the same pluck fading under a new name: no command and no question
       if (R.length && R.some((x) => x.n === suggest)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
       if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b) }; return askView(); }
       ask = null;
+      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, undefined, v.oct).filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
+      if (T.length) { word = 'Too low'; hint = `If it is string ${T.map((x) => x.n).sort((a, b) => a - b).join(' or ')}, it is too high`; }
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {
         hint = `String ${rn} is in tune · back to the lesson`;
@@ -939,7 +954,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (live && n) {
       const val = v.settled ?? v.cents, set_ = v.settled != null, open = !n.finger, r = Math.round(val), low = !!n.tooLow;   // low: LOW_SAID (js/notes.js), no string is tuned to it
       const state = !set_ ? 'listen' : v.inTune ? 'ok' : v.almost ? 'near' : 'far';
-      const word = !set_ ? 'Listening…' : v.inTune ? '✓ In tune' : low ? (r < 0 ? 'Too low' : 'Too high') : r < 0 ? (open ? (SURE_STRING && lookAlikes(tr.strings, n, val, (k) => tunedNow.has(k), v.oct).length ? 'Too low' : '↑ Tighten') : '↑ Slide toward the body') : (open ? '↓ Loosen' : '↓ Slide toward the pegs');
+      const word = !set_ ? 'Listening…' : v.inTune ? '✓ In tune' : low ? (r < 0 ? 'Too low' : 'Too high') : r < 0 ? (open ? (SURE_STRING && lookAlikes(tr.strings, n, val, (k) => !TIGHTEN_SURE && tunedNow.has(k), v.oct).length ? 'Too low' : '↑ Tighten') : '↑ Slide toward the body') : (open ? '↓ Loosen' : '↓ Slide toward the pegs');
       return { state, held: v.mode === 'hold', val, str: n.name.replace(/ \((high|low)\)$/, ''), note: n.ar, latin: n.string ? (low ? `lower than string ${n.string}` : open ? `open string ${n.string}` : `string ${n.string} · finger ${n.finger}`) : '',
         word, cents: centsWords(val), hint: v.mode === 'hold' ? 'Last reading' : '', hear: { midi: n.midi, label: `Hear <bdi class="ar">${n.ar}</bdi>` } };
     }
