@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.978 (Claude, live since 25 December 2026, 11:08)
+## Live now: build 2026-12-23.979 (Claude, live since 25 December 2026, 11:29)
+- Found by a reviewer: 9 of 70 results gave no reason, all of them this line. It fits without a cut at 390, 320 and 844 px, also with "12 of 12 · Faster: 100%".
+- `ROUND_COUNT` (js/lesson-plan.js, used in js/app.js). Nothing is judged differently. Not on a real phone.
+- Way back: the restore tag before-979, or its switch off.
+
+## Before that: build 2026-12-23.978 (Claude, live since 25 December 2026, 11:08)
 - 64 real plucks in eight noises at five strengths (an unseen order, seed 13), off > on: right 63.8 > 79.1 % (95 % sure: 12 to 18 points more), mistakes shown wrongly 2,389 > 559, with talk alone 291 > 6. Built on 24 December.
 - Only Slowly; In time, By ear and the tuner are as before. `OUD_EAR` (js/oud-ear.js, tapped in js/audio.js, row `setNoisyRow`). Changed test, old copy in `tools/old-tests/2026-12-25-978-oud-ear.test.mjs.txt`. Not on a real phone; it costs about a tenth of the Mac's time.
 - 54 real, mostly quiet takes: switch off, tick for tick the build before (54 of 54). On: right notes 373 > 377, notes marked as mistakes 304 > 208; three takes lose one to three notes, so it is for noise, not for a quiet room. The row fits at 390 and 320 px, stays on after a reload, and the ear opens in Slowly.
