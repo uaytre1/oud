@@ -9,6 +9,10 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 984 | 2026-12-23 | A string in tune no longer flashes Tighten while it rings | CALM_DIP | restore/before-984 |
+| 983 | 2026-12-23 | S2 F2 is written out the first three times | SF_WORDS | restore/before-983 |
+| 982 | 2026-12-23 | Who has a 5-string oud sees a neck with 5 strings | FIVE_NECK | restore/before-982 |
+| 981 | 2026-12-23 | A phone on its side fits in Today's lesson too | SIDE_GUIDED | restore/before-981 |
 | 980 | 2026-12-23 | Special words get their meaning where a beginner first meets them | PLAIN_WORDS | restore/before-980 |
 | 979 | 2026-12-23 | In time says how many notes were right after a clean round | ROUND_COUNT | restore/before-979 |
 | 978 | 2026-12-23 | Noisy room, a switch in Settings, off at first | OUD_EAR | restore/before-978 |
