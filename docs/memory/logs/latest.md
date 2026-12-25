@@ -126,6 +126,8 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 ### 2026-12-25 (06:45) [claude] Build 2026-12-23.963 is LIVE: the tuner never says "Tighten" to a string that may be right or too high
 - Four ways were left in which a string that is right or already too high heard "Tighten"; following that can snap it. They are gone. Checks and limits: `STATE.md`. Xcode copy synced.
+### 2026-12-25 (06:55) [claude] Design guide: make first, fresh eyes, then the rules (no build, no app file)
+`docs/memory/teaching-and-ui/brand-and-posts.md` (logo, brand, post, film; not the app's screens) got part 0: three independent ideas with different starting points, a fresh pick, two critics, then the rules as a check. Reason: ten blind trials on made-up jobs. Reading many rules first made the work no better; this way won 3 of 5. Better, not proven; the owner's choice counts more. Also: letters chosen for the subject, a changed letter is read by a stranger, one thing leads a movement. Tested: check_docs and the unit tests of the guard and the code words. Not tried on a real job. Next: the owner compares the pictures; the verdicts go into the design skill on the team's Mac.
 
 ### 2026-12-25 (06:27) [claude] Build 2026-12-23.962 is LIVE: only talking is no longer turned into a song
 - When an upload holds only a talking voice, the app says that it does not sound like solo oud. Before, it said "Your song is ready" with 60 to 90 notes. Checks and limits: `STATE.md`. Xcode copy synced.
