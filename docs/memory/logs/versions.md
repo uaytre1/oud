@@ -9,6 +9,15 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 970 | 2026-12-23 | After a round in time the app says what it heard | ROUND_SAYS | restore/before-970 |
+| 969 | 2026-12-23 | The play button of a song plays with one tap | SHOW.PLAY_PLAYS | restore/before-969 |
+| 968 | 2026-12-23 | A phone on its side shows all six strings | SHOW.SIDE_NECK | restore/before-968 |
+| 967 | 2026-12-23 | The help for a blocked microphone can be read to the end | HELP_WHOLE | restore/before-967 |
+| 966 | 2026-12-23 | The first lesson no longer accepts the low fa as do | OWN_LOW | restore/before-966 |
+| 965 | 2026-12-23 | Talk and knocks no longer show a string's name in the tuner | CALM_NAME | restore/before-965 |
+| 964 | 2026-12-23 | The tuner asks before Loosen when the sound fits two strings | LOOSEN_SURE | restore/before-964 |
+| 963 | 2026-12-23 | The tuner never says Tighten to a string that may be right or too high | TIGHTEN_SURE | restore/before-963 |
+| 962 | 2026-12-23 | Only talking is no longer turned into a song | OUD_CHECK.TALK | restore/before-962 |
 | 961 | 2026-12-23 | The rhythm of an upload is named only when its strokes prove it | RHYTHM_2 | restore/before-961 |
 | 960 | 2026-12-23 | The x2 mark on the first note in Listen can be read | SHOW.MARK_DARK | restore/before-960 |
 | 959 | 2026-12-23 | Listening to one line of a recording ends before the next line | LINE_EDGE | restore/before-959 |
