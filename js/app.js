@@ -2060,7 +2060,7 @@ const neckX = (midi, string) => NECK.nut + NECK.L * (1 - 2 ** (-(midi - openMidi
 const neckY = (string) => NECK.top + (6 - string) * NECK.gap;
 let neckSeq = 0;
 function neckSVG(n, others = [], heard = null, bare = false) {   /* bare (DOT_GLIDE): without the finger dot and the ring, which live in their own layer */
-  const { W, gap, top, nut } = NECK, H = top * 2 + gap * 5 + 18, bottom = top + gap * 5;
+  const { W, gap, nut } = NECK, H = NECK.top * 2 + gap * 5 + 18, bottom = NECK.top + gap * 5, most = SHOW.FIVE_NECK && courses() === 5 && !(n && !n.under && n.string === 6) ? 5 : 6, top = neckY(most);   /* FIVE_NECK: every string keeps its place, only string 6 is left out */
   const X = n ? neckX(n.midi, n.string) : nut;
   const gw = 'nkw' + (++neckSeq), gg = 'nkg' + neckSeq;   // NECK_WOOD: unique ids, so the wood paints on every neck
   // A9 (review 2026-12-13: its 9 <text> labels leaked into the accessibility tree as loose words): one image named by where
@@ -2068,10 +2068,10 @@ function neckSVG(n, others = [], heard = null, bare = false) {   /* bare (DOT_GL
   let s = `<svg viewBox="0 0 ${W} ${H}" ${n ? `role="img" aria-label="Neck: ${where(n)}"` : 'aria-hidden="true"'}><g aria-hidden="true">` +
     `<defs><linearGradient id="${gw}" x1="0" x2="1"><stop offset="0" stop-color="#5a3519"/><stop offset=".78" stop-color="#6e4527"/><stop offset="1" stop-color="#b98a55"/></linearGradient>` +
     `<radialGradient id="${gg}"><stop offset="0" stop-color="#f2b24c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b24c" stop-opacity="0"/></radialGradient></defs>` +
-    `<rect class="pegbox" x="6" y="${top - 12}" width="${nut - 8}" height="${gap * 5 + 24}" rx="7"/>` +
-    `<rect x="${nut - 2}" y="${top - 9}" width="${W - nut}" height="${gap * 5 + 18}" rx="3" fill="url(#${gw})"/>` +
+    `<rect class="pegbox" x="6" y="${top - 12}" width="${nut - 8}" height="${bottom - top + 24}" rx="7"/>` +
+    `<rect x="${nut - 2}" y="${top - 9}" width="${W - nut}" height="${bottom - top + 18}" rx="3" fill="url(#${gw})"/>` +
     woodPlate({ W, nut, top, bottom }) +
-    `<rect class="nut" x="${nut - 2}" y="${top - 9}" width="3" height="${gap * 5 + 18}"/>` +
+    `<rect class="nut" x="${nut - 2}" y="${top - 9}" width="3" height="${bottom - top + 18}"/>` +
     `<text class="lbl" x="${nut + 16}" y="${H - 2}">pegs</text><text class="lbl" x="${W - 18}" y="${H - 2}">body</text>`;
   // MARKED_NECK (Abu Rami: a beginner marks the neck with lines; back half a line = half flat, a whole line = flat): one
   // line per half step above the open string; the line under the finger is lit, a half-flat lights the two it sits between
@@ -2083,7 +2083,7 @@ function neckSVG(n, others = [], heard = null, bare = false) {   /* bare (DOT_GL
       s += `<line class="nline${on ? ' on' : near ? ' near' : ''}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top - 9}" y2="${bottom + 9}"/>`;   // no numbers: strings and fingers are numbered already
     }
   }
-  for (let k = 1; k <= 6; k++) {
+  for (let k = 1; k <= most; k++) {
     const y = neckY(k), on = n && !n.under && n.string === k;
     s += doubleCourse(n, k, y, nut, W, courses());
     s += `<line class="${on ? 'str on' : 'str'}" style="stroke-width:${on ? 3.2 : 1.1 + (k - 1) * 0.35}" x1="${nut}" x2="${W}" y1="${y}" y2="${y}"/>` +
