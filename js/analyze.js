@@ -8,9 +8,9 @@ export function octaveRelated(d, tol) {
   return [12, -12, -19.02, 24, -24].some((k) => Math.abs(d - k) < tol);
 }
 // OWN_LOW (25 December 2026, a fresh reviewer: in the very first lesson string 6 فا, plucked alone, got "Right: دو"): فا 41 lies an octave and a fifth
-// under دو 60, one of the misreadings above. In 54 real takes 12 of 237 ticks came from such a reading: all faint (level under 5 dB, or a soft start), none
-// a real pluck of a low string. So a LOUD, clear pluck at the pitch of one of his own low strings is that string, not a misread دو. Only Slowly asks this.
-// false = as before.
+// under دو 60, one of the misreadings above. In 54 real takes 12 of 237 ticks needed that kindness, 11 of them faint, but one was loud: a real ري (62) read
+// as 42.7. So it stays in every song, and only a line of nothing but open strings (its point is to find the string) takes a LOUD, clear pluck at the pitch
+// of one of his own low strings for that string. Only Slowly asks this (js/app.js waitNote). false = as before.
 export const OWN_LOW = { ON: true, LVL: 8, RISE: 12, NEAR: 0.4 };
 /** p: the pluck heard, r: the note asked, strings: the oud's open strings. true = it is one of the low strings, really plucked */
 export const ownLow = (p, r, strings) => OWN_LOW.ON && Math.abs(p.midi - r.midi + 19.02) < 0.6 && p.up == null && !p.weak && p.lvl >= OWN_LOW.LVL && p.rise >= OWN_LOW.RISE &&
