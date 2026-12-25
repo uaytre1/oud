@@ -363,6 +363,7 @@
  "tuner.js TURN_LIVE": true,
  "tuner.js ASK_LESS": true,
  "tuner.js FAR_HIGH": true,
+ "tuner.js FIRST_BOTH": true,
  "tuner.js CALM_OLD": true,
  "tuner.js ANY_NOTE": true,
  "tuner.js MIC_BACK": true,

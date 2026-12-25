@@ -496,6 +496,12 @@ export const farHigh = (strings, s, cents, ticked = () => false) => (FAR_HIGH &&
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)))) : []);
 
+// FIRST_BOTH (25 December 2026, a fourth fresh reviewer): the first string plucked, 5 or 6, was a half step too high and was called its neighbour, "String 4 is 101 cents low" (25 of 25).
+// One pluck alone cannot tell the two apart, so both are said, and no name stands on the card. OFF (false) = build 984.
+export const FIRST_BOTH = true;
+/** the other strings that would sound the same as string s, `cents` off, by being off the other way */
+export const bothWays = (strings, s, cents, oct = null) => (!FIRST_BOTH ? [] : (cents < 0 ? lookAlikes(strings, s, cents, undefined, oct) : lowLikes(strings, s, cents)).filter((x) => x.midi !== s.midi).map((x) => x.n).sort((a, b) => a - b));
+
 /** a sound with no settled reading, and none of this string before it: no name for it yet (v: the tracker's view) */
 // CALM_OLD (25 December 2026): one clear moment of talk was kept as "String 2, 158 cents low" and came back with every sentence after it. The reading of
 // an earlier pluck now stands in for a sound that has not settled only when that sound lies within OLD_NEAR cents of it. false = build 975.
@@ -1190,7 +1196,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const rk = fifth ? `5|${fifth.list[fifth.i]}` : refAsk ? `${refAsk.hz}` : '';
     if (shown.sheet !== rk) {
       shown.sheet = rk; ui.sheet.hidden = !rk;
-      if (LOW5_ASK && ui.sheetT) ui.sheetT.textContent = fifth ? 'Which note is your string 5?' : 'Your oud is tuned lower, all together';
+      if (LOW5_ASK && ui.sheetT) ui.sheetT.textContent = fifth ? 'Which note is your string 5?' : FIRST_BOTH && refAsk && refAsk.cents > 0 ? 'Your oud is tuned higher, all together' : 'Your oud is tuned lower, all together';
       if (fifth) {
         const k = fifth.list[fifth.i], o = STRING5_OPTIONS[k].ar;
         ui.sheetB.textContent = fifth.i === 0 ? `It sounds like low ${o}. Not sure? Choose ${o}: then the string never gets too tight.` : `Choose ${o} only if you know your oud has it on string 5.`;
@@ -1279,6 +1285,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       // REF_ASK: far off, nothing in tune yet, no answer yet: no verdict until a second string says if the whole oud sits there
       if (refPitch && !refDeclined && tunedNow.size === 0 && phase !== 'listen' && Math.abs(val) >= REF_ASK_OFF && Math.abs(val) <= 230 && [...settledBy.keys()].filter((n) => !courseOf(s).some((x) => x.n === n)).length === 0) {
         state = 'check'; word = 'Pluck another string'; cents = `String ${names} is ${centsWords(val)}`; hint = 'Is the whole oud tuned lower?';
+        const o = tr.locked ? [] : bothWays(tr.strings, s, val, v.oct);   // FIRST_BOTH
+        if (o.length) { ask = null; return { state, held: v.mode === 'hold', val: null, str: '', note: '', latin: '', word, cents: `String ${names} too ${val < 0 ? 'low' : 'high'}, or string ${o.join(' or ')} too ${val < 0 ? 'high' : 'low'}`, hint: 'The next string tells', hear: null }; }
       }
       if (refAsk) { state = 'check'; word = 'Keep it there?'; cents = `String ${names} is ${centsWords(val)}`; hint = ''; }
       // LOW5_ASK: no command to a low string 5 before somebody said which note it is
