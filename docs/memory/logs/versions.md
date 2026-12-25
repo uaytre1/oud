@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 982 | 2026-12-23 | Who has a 5-string oud sees a neck with 5 strings | FIVE_NECK | restore/before-982 |
 | 981 | 2026-12-23 | A phone on its side fits in Today's lesson too | SIDE_GUIDED | restore/before-981 |
 | 980 | 2026-12-23 | Special words get their meaning where a beginner first meets them | PLAIN_WORDS | restore/before-980 |
 | 979 | 2026-12-23 | In time says how many notes were right after a clean round | ROUND_COUNT | restore/before-979 |
