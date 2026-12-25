@@ -3664,11 +3664,11 @@ const practice = {
     if (!how && ORN_SLOWLY && ornOf(n) && ornPitch(p.midi, { midi: n.midi, orn: ornOf(n) })) { this.ornPick = { t: p.t, wi: this.wi }; this.ornHeard = (this.ornHeard || 0) + 1; return; }
     // the note just played right, heard again within half a second: it is still ringing, not a mistake
     const prev = this.lastOk;
-    if (!how && prev && p.t - prev.t < 0.5 && againFits(p.midi, prev.n)) return;   // AGAIN_SURE
+    if (!how && prev && p.t - prev.t < 0.5 && againFits(p.midi, prev.n, prev.pick && prev.pick.midi)) return;   // AGAIN_SURE
     // AGAIN_OK (2026-12-11, his Ajam take of 2026-12-02: 2 of its 4 "mistakes" were دو picked again before ري): a beginner
     // plucks the note he just got right again to check it. Picking the last right note again, with no wrong note since,
     // is never a mistake: a calm "again · now X" instead (twice per note; a third time counts, he may be stuck on it).
-    if (!how && prev && !this.lastBad && p.t - prev.t < 8 && againFits(p.midi, prev.n) && (this.againHere || 0) < 2) {
+    if (!how && prev && !this.lastBad && p.t - prev.t < 8 && againFits(p.midi, prev.n, prev.pick && prev.pick.midi) && (this.againHere || 0) < 2) {
       this.againHere = (this.againHere || 0) + 1;
       say(`${prev.n.ar} again · now ${n.ar}${n.string ? ` (${n.tooLow ? 'lower than ' : ''}string ${n.string}${n.tooLow ? '' : n.finger ? `, finger ${n.finger}` : ', open'})` : ''}`, 'warn');
       return;

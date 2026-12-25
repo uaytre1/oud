@@ -54,7 +54,8 @@ export const passFits = (midi, r) => { const how = pitchMatch(midi, r); return !
 // The note before must now be nearer than PASS_NEAR half steps, as in PASS_SURE. And an open string plucked before the first note (a tuning check, not
 // counted) is now named. false = as before.
 export const AGAIN_SURE = true;
-export const againFits = (midi, r) => (AGAIN_SURE ? passFits(midi, r) : !!pitchMatch(midi, r));
+/** was: the pitch he really played for that note. The same place plucked again is the same note, also when his finger was a little off both times (13 such plucks in the 54 real takes) */
+export const againFits = (midi, r, was = null) => (AGAIN_SURE ? passFits(midi, r) || (was != null && !!pitchMatch(midi, r) && Math.abs(midi - was) < PASS_NEAR) : !!pitchMatch(midi, r));
 // HONEST_GRADE (2026-12-12, the teaching critique F1: in his 41 In time takes of 2026-12-11, 37% of the notes counted
 // "right" were 70 cents or more off, while the same card's tip said "too low: almost a half step"). pitchMatch / pitchCost
 // still decide which note a pick IS (nearest-scale acceptance, 2026-11-21: the lesson moves on); the SCORE grades each
