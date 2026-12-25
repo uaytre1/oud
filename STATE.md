@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.975 (Claude, live since 25 December 2026, 10:17)
+## Live now: build 2026-12-23.976 (Claude, live since 25 December 2026, 10:19)
+- `CALM_OLD` (js/tuner.js): an earlier reading stands in only for a sound within 40 cents of it. Changed test, old copy: `tools/old-tests/2026-12-25-976-calm-name.test.mjs.txt`. Not on a real phone.
+- The first reviewer's sounds: a name in talk 11 to 21 > 3 of 30 sentences, all noises 5 of 90, none for half a second; very soft plucks in noise answered 61 of 61 (53 to 55 with 973). "Tighten" to a right or too high string 0 of 567, wrong direction 0, named right 205 of 244.
+- Way back: the restore tag before-976, or its switch off.
+
+## Before that: build 2026-12-23.975 (Claude, live since 25 December 2026, 10:17)
 - `AGAIN_SURE` (js/analyze.js `againFits`, asked in js/app.js `waitNote`). Not on a real phone.
 - 18 plays of a reviewer: the two false "Clean take" are gone ("A little higher", "1 note to fix"), the 16 others end the same. 54 real takes: the same 365 right notes; 4 plucks more are said to be wrong, all 0.7 to 1.1 half steps off (a first form blamed 13 plucks of the very same place and was changed).
 - Way back: the restore tag before-975, or its switch off.

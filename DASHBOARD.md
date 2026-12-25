@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.975
+## 2026-12-25 (Claude): live 2026-12-23.976
+- 976: Since build 973 a sentence spoken near the tuner flashed a string's name again, and one clear moment of talk came back with every sentence after it ("String 2 is 158 cents low"). The new reader did not start the clock of a name, and an old reading stood in for any later sound of that string.
 - 975: سي♮ played for دو was taken for "سي♭ again" (99 cents off), and the line ended "Clean take". The note before now has to be nearer than 60 cents, or the very place you plucked just before. An open string plucked before the first note is named ("Heard دو · play سي♭"), still without counting as a mistake.
 - 974: The number was the middle of the last second, so "Tighten" stood up to 0.8 s after the string had passed its note, and for good when the sound died first. Now the newest readings count as soon as the pitch moves, no order is left when the sound is gone ("Pluck it once more"), and a tick waits until the pitch stands still.
 - 973: A pluck now belongs to the string that is new in the sound, not to one that still rings, and the tuner remembers how the strings heard so far stand. So an oud that lies low as a whole is named right, and it asks less: under 50 cents there is no "Which string is it?" any more, but "Too low" and "If it is string 5, it is too high", without an order.
