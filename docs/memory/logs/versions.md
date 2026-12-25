@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 981 | 2026-12-23 | A phone on its side fits in Today's lesson too | SIDE_GUIDED | restore/before-981 |
 | 980 | 2026-12-23 | Special words get their meaning where a beginner first meets them | PLAIN_WORDS | restore/before-980 |
 | 979 | 2026-12-23 | In time says how many notes were right after a clean round | ROUND_COUNT | restore/before-979 |
 | 978 | 2026-12-23 | Noisy room, a switch in Settings, off at first | OUD_EAR | restore/before-978 |
