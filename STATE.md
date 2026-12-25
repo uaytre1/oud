@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.979 (Claude, live since 25 December 2026, 11:29)
+## Live now: build 2026-12-23.980 (Claude, live since 25 December 2026, 11:40)
+- All texts read at 390 and 320 px, none cut (a first form was cut in three places and was shortened).
+- `PLAIN_WORDS` (js/words.js: old and new text side by side, one switch). Still without a meaning: cents, A 440, the names of the single maqamat. Not on a real phone.
+- Way back: the restore tag before-980, or its switch off.
+
+## Before that: build 2026-12-23.979 (Claude, live since 25 December 2026, 11:29)
 - Found by a reviewer: 9 of 70 results gave no reason, all of them this line. It fits without a cut at 390, 320 and 844 px, also with "12 of 12 · Faster: 100%".
 - `ROUND_COUNT` (js/lesson-plan.js, used in js/app.js). Nothing is judged differently. Not on a real phone.
 - Way back: the restore tag before-979, or its switch off.
