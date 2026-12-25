@@ -9,7 +9,7 @@
 // EAR_AUTO (off: it missed two of its marks, detection.md): the ear opens by itself after 8 s of steady loud noise (see _gate); closed, every
 // note goes out exactly as before.
 // KNOCK_GONE: a sound that came with a click and is gone after 0.1 s is a knock on the wood, never a note, while the ear is open (see gone)
-export const OUD_EAR = false, EAR_AUTO = false, KNOCK_GONE = true;
+export const OUD_EAR = true, EAR_AUTO = false, KNOCK_GONE = true;
 
 export const LOOK = 2048, HOP = 256;   // one look and the step between two looks, in samples of about 12000 a second (0.17 s, 0.021 s)
 const KEEP = 64, TOP = 4300, SIDE = 12;   // looks kept (1.4 s), highest line used (Hz), noise taken from this many bins on each side

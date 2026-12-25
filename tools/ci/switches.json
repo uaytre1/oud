@@ -227,7 +227,7 @@
  "notes.js SHOW.PLAY_PLAYS": true,
  "notes.js SHOW.SF_CLEAN": true,
  "notes.js SHOW.MAQAM_FEW": true,
- "oud-ear.js OUD_EAR": false,
+ "oud-ear.js OUD_EAR": true,
  "oud-ear.js EAR_AUTO": false,
  "oud-ear.js KNOCK_GONE": true,
  "pace.js PATTERNS.walk1.walk": true,

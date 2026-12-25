@@ -11,7 +11,7 @@ function string(x, t, midi, db = 0) { const f0 = hz(midi), s = Math.round(t * SR
 function play(x, f) { const buf = new Float32Array(32768); for (let e = 1200; e <= x.length; e += 1200) { const a = Math.max(0, e - 32768); buf.fill(0); buf.set(x.subarray(a, e), 32768 - (e - a)); f(buf, e / SR); } }
 const plain = { names: ['e'], b: 0, trees: [[[0, 14, 1, 2], [-3], [3]]], steady: 0, moving: 0, no: 1 };   // a judge that looks at the evidence alone
 
-test('the ear is off until it is asked for', () => { assert.equal(OUD_EAR, false); });
+test('the ear is in the app since 25 December 2026; it opens only with the switch "Noisy room", off at first', () => { assert.equal(OUD_EAR, true); });
 test('the floor learns a fan and does not learn a string that rings in it', () => {
   const x = string(string(string(fan(6, .03), 2, 50), 3.4, 50), 4.8, 50), L = new Looks(SR), Z = new Looks(SR); play(x, (b, t) => L.feed(b, t)); play(fan(6, .03), (b, t) => Z.feed(b, t));
   const a = L.v[L.v.length - 1].N, z = Z.v[Z.v.length - 1].N, k = Math.round(hz(50) * 2 / L.df); assert.ok(a && z);
