@@ -28,7 +28,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, lineEdgeOn, lineEdge } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, heardPlay, lineEdgeOn, lineEdge } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
@@ -4077,7 +4077,7 @@ const practice = {
       lessonTime.chosen = true; lessonTime.round = loopOn() && !(TIME_EXIT && (this.missRun || 0) >= 2); lessonTime(); lessonTime.round = false;
       this.missRun = (this.missRun || 0) + 1;   // TIME_EXIT: a take with nothing heard counts as missed too
       if (loopOn() && TIME_EXIT && this.missRun >= 3) { this.missRun = 0; repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true); }
-      else if (loopOn()) this.start('along', { loopRestart: true });
+      else if (loopOn()) { if (ROUND_SAYS) loopSay('Nothing heard · move closer'); this.start('along', { loopRestart: true }); }
       else say('Nothing heard · move the phone closer', 'warn');
       return;
     }
@@ -4138,7 +4138,7 @@ const practice = {
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
-    const watch = CLEAN_TRUE && clean && !allOk ? noteToWatch(res.items, res.extras) : null;   // CLEAN_TRUE (js/lesson-plan.js)
+    const watch = CLEAN_TRUE && clean && !allOk ? noteToWatch(res.items, res.extras, (m) => (m == null ? null : nameOf(m).ar)) : null;   // CLEAN_TRUE (js/lesson-plan.js)
     const acts = [];
     const joined = joinedAfter(lineNo);
     const nextJoin = typeof lineNo === 'number' && lineNo > 1 && prog.done(lineNo - 1) && !prog.done('join-' + (lineNo - 1))
@@ -4324,7 +4324,7 @@ function threeChecks(review, tune = null) {
   const unheard = review.timed && sk ? (!names ? `${sk} not heard` : sk <= shown.length ? `${names} not heard` : `${sk} not heard (${names} …)`) : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
     : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : sk > 1 ? ': pluck them clearly' : ': pluck it clearly'),   // L5 (critique 2026-12-12)
-      short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
+      short: ROUND_SAYS && wrong.length ? heardPlay(wrong[0].midi == null ? null : nameOf(wrong[0].midi).ar, wrong[0].n.ar) : ROUND_SAYS && review.unheard && review.unheard[0] ? `${review.unheard[0]} not heard` : `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
 function openReplay(review, blob) {

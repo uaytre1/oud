@@ -70,3 +70,11 @@ test('noteToWatch: a missed quick repeat is not named, unless another note sound
   assert.equal(noteToWatch(line, [{ t: 1.5, midi: 50.2 }]), null);   // the note itself, ringing
   assert.equal(noteToWatch(line, [{ t: 2.5, midi: 57 }]), null);     // a sound somewhere else
 });
+
+test('ROUND_SAYS: what was heard and what to play; without a name, or the same name, "Watch"', () => {
+  const name = (m) => ({ 62: 'ري', 60: 'دو' })[m] || null, wrong = { ...it_('دو', 60, 3, { status: 'wrong' }), played: { t: 3, midi: 62 } };
+  assert.equal(noteToWatch([wrong], [], name), 'Heard ري · play دو'); assert.equal(noteToWatch([wrong], []), 'Watch دو');
+  assert.equal(noteToWatch([{ ...wrong, played: { t: 3, midi: 60 } }], [], name), 'Watch دو');
+  const line = [it_('ري', 50, 1), it_('دو', 60, 2, { status: 'missed' }), it_('ري', 50, 3)];
+  assert.equal(noteToWatch(line, [{ t: 2, midi: 62 }], name), 'Heard ري · play دو'); assert.equal(noteToWatch(line, [], name), 'دو not heard');
+});
