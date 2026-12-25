@@ -32,7 +32,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.961 (Claude, live since 25 December 2026, 04:20)
+## Live now: build 2026-12-23.962 (Claude, live since 25 December 2026, 06:27)
+- `OUD_CHECK.TALK` (js/upload-analyze.js): the voice slides and its pitches fit no maqam; both signs were already worked out by the reader and are now read together.
+- Twelve made voices in five languages: 11 are refused now, 0 before. The rule was fixed while six of them were still unread; of those six 5 are caught (one deep English voice is not: that stays as it was).
+- Real playing: none of 290 saved recordings lies over the line, also not with a singer or with talk over the oud. The two nearest and a clean one were read again with this build and stay songs.
+- Made voices only, no recorded person talking. `TALK: false` = as before.
+- Way back: the restore tag before-962, or its switch off.
+
+## Before that: build 2026-12-23.961 (Claude, live since 25 December 2026, 04:20)
 - Before, a count of strokes was enough: on 1,152 made pieces of another rhythm or none it named one, sure and wrong, 440 times; now 0 of 792. The 42 labelled recordings: wrong and sure 2 -> 0, right 2 and 2. Eighteen lesson passages of a teacher who says the rhythm: 5 of 9 plain ones named (before 1 on the same strokes), wrong names 0.
 - مقسوم is not named any more: only one real recording of it. A round with عربي's own gaps and loudness by chance is still called عربي (7 of 33 made ones).
 - `RHYTHM_2` (js/rhythm.js, worked out in js/upload-worker.js, words in js/app.js). Only newly read or updated uploads. Off: the old words. Not on a real phone.

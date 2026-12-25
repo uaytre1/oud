@@ -4091,15 +4091,19 @@ export function completeAnalysis(res, y, appKeys) {
 // TWO ON since 2026-12-19 (build 913): Builder 10's run (fix/clips, stored votes): the owner's drum clip refused -> kept
 // (0.36 against TWO_MIN 0.30); noise, pure tones, a darbuka stem, a separated voice and a percussion track still refused;
 // the open exam's dev half and the hard card unchanged (it acts only on recordings refused today).
-export const OUD_CHECK = { ALL_MIN: 0.07, VOICED_MIN: 0.4, PICKS_MIN: 5, TWO: true, TWO_MIN: 0.3, TWO_LOW: 45 };
+// OUD_CHECK.TALK (25 December 2026): somebody only talking became a "song" of about 60 to 90 sure notes. A speaking voice slides and its pitches fit no
+// maqam: slide / 0.20 + best fit / 0.14 above TALK_MAX is refused. Talk (8 made voices): 2.20 to 3.02. 290 other recordings, an oud with a singer or with
+// talk over it among them: at most 1.88. TALK: false = build 961.
+export const OUD_CHECK = { ALL_MIN: 0.07, VOICED_MIN: 0.4, PICKS_MIN: 5, TWO: true, TWO_MIN: 0.3, TWO_LOW: 45, TALK: true, TALK_MAX: 2.04 };
 export function oudCheck(r) {
   const V = (r.votes || []).filter(Boolean), n = V.length;
   const all = V.filter((v) => v.template != null && v.template === v.pyin && v.pyin === v.sieve).length / Math.max(1, n);
   const voiced = V.filter((v) => v.pyin != null).length / Math.max(1, n);
   const two = V.filter((v) => v.template != null && v.template === v.sieve && v.template >= OUD_CHECK.TWO_LOW).length / Math.max(1, n);
   const fewAgree = all < OUD_CHECK.ALL_MIN && !(OUD_CHECK.TWO && two >= OUD_CHECK.TWO_MIN);
-  const notOud = n >= OUD_CHECK.PICKS_MIN && (fewAgree || voiced < OUD_CHECK.VOICED_MIN);
-  return { picks: n, agree: Math.round(all * 100) / 100, voiced: Math.round(voiced * 100) / 100, ...(OUD_CHECK.TWO ? { two: Math.round(two * 100) / 100 } : {}), notOud };
+  const talk = OUD_CHECK.TALK && (r.scene?.metrics?.vocalGlide || 0) / 0.2 + (r.fits?.[0]?.[1] || 0) / 0.14 > OUD_CHECK.TALK_MAX;
+  const notOud = n >= OUD_CHECK.PICKS_MIN && (fewAgree || voiced < OUD_CHECK.VOICED_MIN || talk);
+  return { picks: n, agree: Math.round(all * 100) / 100, voiced: Math.round(voiced * 100) / 100, ...(OUD_CHECK.TWO ? { two: Math.round(two * 100) / 100 } : {}), ...(talk ? { talk } : {}), notOud };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { midStrokes, tremoloSpans, rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
