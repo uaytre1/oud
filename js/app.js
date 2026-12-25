@@ -1762,7 +1762,7 @@ async function renderSongPlayer() {
     try { await au.play(); box.classList.add('playing'); if (DESIGN_1222.SONG) glowNotes(() => (au.paused ? null : au.currentTime - s0)); $('#svPlay').setAttribute('aria-label', 'Pause'); } catch (_) { toast('Tap again to play.'); }
   };
   $('#svPlay').onclick = async () => {
-    if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
+    if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); if (SHOW.PLAY_PLAYS) audioCtx().resume().catch(() => {}); go('#/lesson/all/listen'); if (SHOW.PLAY_PLAYS) playWhenOpen(); return; }
     if (!au.paused || gapWait) { stop(); return; }   // B4: Pause during the loop's wait stops it
     if (seg !== whole && !seg.loop) { seg = whole; show(); drawMarks(); await play(seg.from); return; }   // the play button is the whole part again (a loop keeps looping)
     await play();
@@ -1851,6 +1851,12 @@ async function renderSongPlayer() {
     if (DESIGN_1222.SONG) { const end = line[line.length - 1].t + 1; glowNotes(() => { const t = base + (ac.currentTime - t0) * slower; return t > end ? null : t; }); }
     toast(`Line ${L}, slower, played by the app.`, 2500);
   };
+}
+/** PLAY_PLAYS: Listen of the whole song has opened by a play button: it starts by itself, as the button promised (once; not when he left or tapped first) */
+function playWhenOpen(tries = 20) {
+  const b = $('#mainBtn'); if (!/^#\/lesson\/all\/listen/.test(location.hash)) return;
+  if (b && b.offsetParent && $('#lesson').dataset.step === 'listen' && /^Listen/.test(b.textContent.trim())) { b.click(); return; }
+  if (tries > 0) setTimeout(() => playWhenOpen(tries - 1), 60);
 }
 async function renderWatchEntry() {
   const b = $('#svWatch'); if (!b) return;
