@@ -458,6 +458,11 @@ export const CALM_NAME = true, NAME_WAIT = 0.35;
 // HELP_WHOLE (25 December 2026, a fresh reviewer): when the microphone is blocked, both help lines ended in "…" on a phone, just before the word
 // "Allow". They now take two lines (style-tuner.css, data-help). OFF (false) = build 966.
 export const HELP_WHOLE = true;
+// TURN_LIVE (25 December 2026, a second fresh reviewer): the number is the middle of the last second. While the peg is turned and the string rings, "Tighten"
+// stood up to 0.7 s after the string had passed its note, and for good when the sound died first: following it can snap the string. Now, when the newest
+// TURN_N readings all lie more than TURN_OFF cents to one side of that middle, only they count; a string that was still moving when its sound died shows
+// "Pluck it once more" and no order; and a tick waits until the pitch has stood still for TURN_REST s. OFF (false) = build 973.
+export const TURN_LIVE = true, TURN_N = 5, TURN_OFF = 5, TURN_REST = 0.3, TURN_END = 0.6;
 const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
@@ -657,6 +662,10 @@ export class StringTracker {
     this.buf.push(v); if (this.buf.length > 5) this.buf.shift();
     this.target = median(this.buf);
     if (t - this.onsetT >= SETTLE_SKIP) { this.sbuf.push(v); if (this.sbuf.length > 60) this.sbuf.shift(); }   // TUNE_SETTLED
+    if (TURN_LIVE && this.sbuf.length >= SETTLE_N + TURN_N) {
+      const mid = median(this.sbuf), last = this.sbuf.slice(-TURN_N);
+      if (last.every((x) => x - mid > TURN_OFF) || last.every((x) => mid - x > TURN_OFF)) { this.sbuf = this.sbuf.slice(-SETTLE_N); this.movedAt = t; }
+    }
     if (this.sbuf.length >= SETTLE_N) this.lastSet = { n: this.cur.n, midi: this.cur.midi, v: median(this.sbuf), t };   // ONE_TRUTH: shown until the next pluck settles
     if (this.sbuf.length >= SETTLE_N && (!this.first || this.first.at !== this.onsetT)) this.first = { at: this.onsetT, n: this.cur.n };   // SURE_STRING: who this pluck was
     if (this.snap || this.disp == null || this.mode !== 'live' && t - this.lastGood > 1) { this.disp = this.target; this.snap = false; }
@@ -793,7 +802,7 @@ export class StringTracker {
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n && (!LOW5_ASK || this.lastSet.midi === this.cur.midi) ? this.lastSet.v : null;   /* LOW5_ASK: cents to another goal are no reading */
     const m = OLD_WORD && prev != null && this.now.length >= OLD_WORD_N ? median(this.now) : null, stale = m != null && zone(m) !== zone(prev) && Math.abs(m - prev) > TICK_LOSE;
-    return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, stale, age: this.cur && this.lastT != null && this.curT != null ? this.lastT - this.curT : 0, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
+    return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, stale, moving: TURN_LIVE && this.movedAt != null && this.movedAt >= this.onsetT && this.lastT - this.movedAt < TURN_REST, turned: TURN_LIVE && this.mode === 'hold' && this.movedAt != null && this.movedAt >= this.onsetT && this.lastGood - this.movedAt < TURN_END, age: this.cur && this.lastT != null && this.curT != null ? this.lastT - this.curT : 0, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
       heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null, credit: !TUNE_NEW.PLUCK || (!this.loose && (this.own ? this.own.at === this.onsetT && !!this.cur && this.own.n === this.cur.n : this.curAt === this.onsetT)),
       clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash || (this.clashHold && this.clashHold.n === this.cur.n && this.lastT < this.clashHold.until ? this.clashHold.clash : null) : null };
   }
@@ -1192,7 +1201,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       settledBy.set(s.n, v.settled); courseOf(s).forEach((x) => settledBy.set(x.n, v.settled));
       refCheck();
       const pq = P.plucks, pairOk = !paired(s) || (pq.length === 2 && pq.every((q) => Math.abs(q.v) <= IN_TUNE_FINE + 1) && Math.abs(pq[0].v - pq[1].v) <= PAIR_GAP);
-      if (v.inTune && pairOk && !clash) { courseOf(s).forEach((x) => tunedNow.add(x.n)); tickAt = Date.now(); onTuned?.(s.n); }
+      if (v.inTune && pairOk && !clash && !v.moving) { courseOf(s).forEach((x) => tunedNow.add(x.n)); tickAt = Date.now(); onTuned?.(s.n); }
       else if (clash || Math.abs(v.settled) > TICK_LOSE) courseOf(s).forEach((x) => tunedNow.delete(x.n));
       if (suggest && tunedNow.has(suggest)) { suggest = null; if (TUNE_NEW.LEAD) leadAt = tr.lastT + LEAD_NEXT; }
       if (tr.told && tunedNow.has(tr.locked)) tr.letGo();
@@ -1214,7 +1223,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const bare = nameless(v);   // CALM_NAME
     if (bare && v.mode === 'live') { ask = null; return { state: 'listen', val: null, str: '', note: '', latin: '', word: 'Listening…', cents: '', hint: '' }; }
     if (live && s && !bare) {
-      if (v.stale) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${courseOf(s).map((x) => x.n).join(' or ')}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: v.mode === 'hold' ? 'Pluck it once more' : '', hear: hearOf(L || s) }; }   // OLD_WORD
+      if (v.stale || v.turned) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${courseOf(s).map((x) => x.n).join(' or ')}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: v.mode === 'hold' ? 'Pluck it once more' : '', hear: hearOf(L || s) }; }   // OLD_WORD
       const set_ = v.settled != null, val = set_ ? v.settled : v.prev != null ? v.prev : tr.target;
       const phase = set_ ? 'set' : v.prev != null ? 'prev' : 'listen';
       const inT = phase === 'set' ? v.inTune : phase === 'prev' ? Math.abs(val) <= IN_TUNE_FINE : false;

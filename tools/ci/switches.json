@@ -351,6 +351,7 @@
  "tuner.js LOOSEN_SURE": true,
  "tuner.js CALM_NAME": true,
  "tuner.js HELP_WHOLE": true,
+ "tuner.js TURN_LIVE": true,
  "tuner.js ANY_NOTE": true,
  "tuner.js MIC_BACK": true,
  "tuner.js TUNER_RETURN": true,
