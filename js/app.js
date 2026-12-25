@@ -12,7 +12,7 @@ import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNote
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
 import { DOZAN, REF_MIN, REF_MAX, REF_NEAR, shiftOf, recordingShift, recordingFits, tuningHeard, stringLow, saysOtherwise, appOudSays } from './ref-tuning.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, ownLow, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
@@ -3646,7 +3646,7 @@ const practice = {
     // the asked note: judged at that pitch, so its cents feed the advice and the tune / finger checks (as 'octave' it
     // already counted right, without its cents)
     if (p.up != null && !p.weak && pitchMatch(p.midi, n) !== 'ok' && pitchMatch(p.up, n) === 'ok') p = { ...p, midi: p.up };
-    const d = p.midi - n.midi, how = pitchMatch(p.midi, n);
+    const d = p.midi - n.midi, how = ownLow(p, n, tunerStrings()) ? null : pitchMatch(p.midi, n);   // OWN_LOW
     // WARM_PICKS (2026-12-12, teaching critique F5: his tuning check, open دو and صول at 1.35 and 2.89 s before the first ري at
     // 5.0 s, counted 2 of the 3 "wrong"): before the first note is found, a wrong pick of an OPEN string in the first
     // WARM_PICK_S seconds is a tuning check, not a mistake (4 s: the fake mic replay of that take hears them about 1 s later)
