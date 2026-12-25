@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 969 | 2026-12-23 | The play button of a song plays with one tap | SHOW.PLAY_PLAYS | restore/before-969 |
 | 968 | 2026-12-23 | A phone on its side shows all six strings | SHOW.SIDE_NECK | restore/before-968 |
 | 967 | 2026-12-23 | The help for a blocked microphone can be read to the end | HELP_WHOLE | restore/before-967 |
 | 966 | 2026-12-23 | The first lesson no longer accepts the low fa as do | OWN_LOW | restore/before-966 |
