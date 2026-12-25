@@ -124,6 +124,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-26 (00:54) [claude] Briefs: four places where a wish slips through, limits said again at the end
+- Changed: `docs/memory/core/prompt-standard.md` (LIMITS AGAIN line, four checks), `docs/memory/core/code-words.md` (note: more phrases tried
+  and thrown out). No app code, no detection code changed.
+- Tested: 25 word tests and `tools/check_docs.py`. Briefs marked blind: 140 of 160 before, 151 after (two messages, a weak model: small test).
+- Not done: "push it, ah wait no" still gives a PUBLISH hint; that belongs in `tools/guard/agent_guard.py`.
+- Next: nothing needed; add a phrase only when a real message was misunderstood.
+
 ### 2026-12-25 (16:45) [claude] Build 2026-12-23.990 is LIVE: "Tighten" is said only when it is likely, and "Slowly" when the note is near
 - A softly plucked high string was sometimes read an octave or two lower, and a string that was already in tune heard "Tighten", 70 to 490 cents. Now, without a tapped peg, a string that is very far off, or was in tune and suddenly seems much too low, hears "Too low. Is this string 6? Tap its peg". While a peg is turned and the string is nearly there, the word is "Slowly". Checks and limits: `STATE.md`. Xcode copy synced.
 
