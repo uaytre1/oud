@@ -80,18 +80,28 @@ export function faultRun(history, key) {
 // with a wrong note in it, so the player never heard which one. "Clean" is now said only when every note was right; else the word names the
 // note first, and the round still goes on as before. OFF (false) = build 952.
 export const CLEAN_TRUE = true;
+// SPEED_KEPT (25 December 2026, a fresh reviewer): after a clean round at 50 % the loop goes on at 60 %, but after closing the app In time offered 50 % again, because
+// only a round at 80 % or more counts as passed. A clean round now leads on to the next speed there too. OFF (false) = build 971.
+export const SPEED_KEPT = true;
+/** the speed In time opens with. best: the line's best round { speed, pass, notes, timing } or null; faster: the next speed up */
+export const openSpeed = (best, faster) => (!best ? 0.5 : best.pass || (SPEED_KEPT && best.notes >= 80 && (best.timing == null || best.timing >= 70)) ? faster(best.speed) : best.speed);
+// ROUND_SAYS (25 December 2026, a fresh reviewer): after an In time round the loop said only "Watch دو", for a wrong note and for one not heard alike, and
+// after a silent round nothing. Now "Heard ري · play دو" (the words of Slowly), "دو not heard", "Nothing heard · move closer". OFF (false) = build 969.
+export const ROUND_SAYS = true;
+/** heard: the name of what sounded, asked: the note of the line */
+export const heardPlay = (heard, asked) => (ROUND_SAYS && heard && heard !== asked ? `Heard ${heard} · play ${asked}` : `Watch ${asked}`);
 /** the note to name after a round: items and extras (sounds that fit no note) as analyzeTake gives them. A wrong one before one not heard,
     before one off its place; null = every counted note right. A quick repeat the microphone may have missed is not counted and not named (the
     word is then "Good!"), unless another note sounded in its place */
-export function noteToWatch(items, extras = []) {
+export function noteToWatch(items, extras = [], name = () => null) {
   const main = items.filter((it) => !it.ref.grace), t = (it) => (it && it.played ? it.played.t : null);
   const other = (it) => {
     if (it.status !== 'missed') return false;
     const k = main.indexOf(it), from = t(main.slice(0, k).findLast(t)), to = t(main.slice(k + 1).find(t));
-    return extras.some((x) => (from == null || x.t > from) && (to == null || x.t < to) && Math.abs(x.midi - it.ref.midi) > 0.75);
+    return extras.find((x) => (from == null || x.t > from) && (to == null || x.t < to) && Math.abs(x.midi - it.ref.midi) > 0.75);
   };
   const bad = main.filter((it) => !(it.status === 'ok' && (it.grade == null || it.grade === 'right')));
-  const wrong = bad.find((it) => it.status === 'wrong' || other(it)); if (wrong) return `Watch ${wrong.ref.ar}`;
+  const wrong = bad.find((it) => it.status === 'wrong' || other(it)); if (wrong) return heardPlay(name((wrong.played || other(wrong) || {}).midi), wrong.ref.ar);
   const told = bad.filter((it) => !it.ref.rep), missed = told.find((it) => it.status === 'missed'); if (missed) return `${missed.ref.ar} not heard`;
   return told.length ? `${told[0].ref.ar} a little ${told[0].cents < 0 ? 'low' : 'high'}` : null;
 }

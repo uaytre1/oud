@@ -9,6 +9,22 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 976 | 2026-12-23 | Talk leaves no string's name behind in the tuner | CALM_OLD | restore/before-976 |
+| 975 | 2026-12-23 | Slowly no longer says Clean take over a note a half step off | AGAIN_SURE | restore/before-975 |
+| 974 | 2026-12-23 | The tuner follows the string while you turn the peg | TURN_LIVE | restore/before-974 |
+| 973 | 2026-12-23 | The tuner knows which string you plucked, also on an oud that lies low | TUNE_NEW, ASK_LESS | restore/before-973 |
+| 972 | 2026-12-23 | In time remembers the speed you had reached | SPEED_KEPT | restore/before-972 |
+| 971 | 2026-12-23 | Slowly gives no tick to a quick note that was not played | PASS_SURE | restore/before-971 |
+| 970 | 2026-12-23 | After a round in time the app says what it heard | ROUND_SAYS | restore/before-970 |
+| 969 | 2026-12-23 | The play button of a song plays with one tap | SHOW.PLAY_PLAYS | restore/before-969 |
+| 968 | 2026-12-23 | A phone on its side shows all six strings | SHOW.SIDE_NECK | restore/before-968 |
+| 967 | 2026-12-23 | The help for a blocked microphone can be read to the end | HELP_WHOLE | restore/before-967 |
+| 966 | 2026-12-23 | The first lesson no longer accepts the low fa as do | OWN_LOW | restore/before-966 |
+| 965 | 2026-12-23 | Talk and knocks no longer show a string's name in the tuner | CALM_NAME | restore/before-965 |
+| 964 | 2026-12-23 | The tuner asks before Loosen when the sound fits two strings | LOOSEN_SURE | restore/before-964 |
+| 963 | 2026-12-23 | The tuner never says Tighten to a string that may be right or too high | TIGHTEN_SURE | restore/before-963 |
+| 962 | 2026-12-23 | Only talking is no longer turned into a song | OUD_CHECK.TALK | restore/before-962 |
+| 961 | 2026-12-23 | The rhythm of an upload is named only when its strokes prove it | RHYTHM_2 | restore/before-961 |
 | 960 | 2026-12-23 | The x2 mark on the first note in Listen can be read | SHOW.MARK_DARK | restore/before-960 |
 | 959 | 2026-12-23 | Listening to one line of a recording ends before the next line | LINE_EDGE | restore/before-959 |
 | 958 | 2026-12-23 | An ornament moves with its note when the key moves | KEY_WITNESS.ORN_MIDI | restore/before-958 |

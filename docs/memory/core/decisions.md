@@ -11,6 +11,18 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-24 · An upload's rhythm is named by its gaps and its soft stroke, or only described (RHYTHM_2)
+
+A count of strokes a round (`readRhythm`, live since 923) was sure and wrong on 2 of the 7 recordings whose rhythm a person has named, right on 2, and it
+named a finger exercise. Chosen: `readRhythm2` in `js/rhythm.js`. عربي only when the round is long, long, short, short (measured 29, 29, 21, 21 % in a
+teacher's lessons) AND the stroke between the two short gaps is surely softer than two
+of the others and as soft as the third; else plain words: 3 strokes a beat, 4 strokes a round, even strokes.
+**Rejected:** a name for three strokes a beat (شعبي and نقازي are played with the same strokes at the same speed: 6 recordings); "the five-stroke risha" as a
+name (عربي with a tremolo in it has the same six strokes); عربي in four even strokes (nothing in the gaps tells it from رومبا); مقسوم until two more real
+recordings of it exist that a person has named (`MAQSUM2`, off). Songs saved before it say no rhythm any more, because their name came from the count.
+The words are "Rhythm: عربي", not "إيقاع عربي": after "Bayati on ري · " two Arabic pieces are drawn as one right-to-left run and swap places (an unseen
+left-to-right mark did not help, measured in the browser).
+
 ## 2026-12-24 · String and finger under every note (Claude, switch SF_ALL)
 
 The owner: "it should say string 1, finger 1 ... really simply. S1, F1 ... make it as an option that's there, but if people want to remove it,
@@ -42,6 +54,18 @@ bank's size twice (about 1.6 MB more) for a sound nobody plays any more; going b
 own bank (`media/plucks/ear/`, byte for byte) and never uses this tone stage, so uploads read the same. Measured: the فا's
 192 Hz tone 10-12 dB lower (its share of the sound), the فا 2 dB louder to the ear (A-weighted); every other note 0.5-1 dB
 quieter and 2-3 dB softer above 2 kHz; each take's hiss 15 dB lower.
+
+## 2026-12-24 · The tuner: one pluck, one string, and a memory of the whole oud (Claude, `TUNE_NEW`, all off)
+- Decided: the shelved one-pluck reader of 22 December is joined into today's tuner behind `TUNE_NEW` in `js/tuner.js`. The string is what is new in the sound after
+  the pick, not what still rings. Everything of builds 929 to 936 stays (no "Tighten" to a string that is too high, the microphone comes back).
+- Added: `OudMemory` keeps a few likely stories of which string stands where. On an oud that lies low as a whole one pitch fits two strings; near a string's note
+  nothing changes. When two strings would need opposite directions it asks "Which string is it?" instead of telling one.
+- Added: a thick string that starts on its second or third partial gets its own name once the lower period holds for 5 looks in the first 0.3 s. Rejected: the same
+  rule until 0.5 s (an octave string humming along took the name from the plucked one).
+- Rejected: weighing the first pitches of a session as if every shift were equally likely (it asked and named wrong at -400 cents); a global bonus for the last
+  string (it kept a wrong name alive).
+- Not taken over: the new flow and picture of the shelved tuner (no style sheet, the design is on hold). They stay on branch claude/build-tuner-1222.
+- Known limit: the first pluck of an oud a whole step low cannot be known (string 5 then sounds as string 6). His tap or the next strings settle it.
 
 ## 2026-12-17 · Keep end cues reversible and local maqam labels tentative
 

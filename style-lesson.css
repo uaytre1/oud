@@ -473,6 +473,10 @@ body.in-lesson { padding-bottom: 0; }
   #lesson #stage #strip { grid-area: strip; margin: 0; }
   #lesson #stage .mem-line { grid-area: mem; }
   #lesson #stage .neck { grid-area: neck; align-self: center; margin: 0 auto; }
+  /* SIDE_NECK (js/notes.js): the neck is only as high as the room above the Stop bar; in Today's lesson a title row takes 45 px more */
+  .side-neck #lesson #stage .neck { --neck-room: 253px; }
+  .side-neck #lesson:has(.guided-label:not([hidden]):not(:empty)) #stage .neck { --neck-room: 298px; }
+  html.side-neck #lesson #stage .neck.neck { max-width: min(100%, 390px, max(190px, (100dvh - var(--neck-room)) * 2.07)); }   /* its width sets its height (390 : 188) */
   #lesson #stage .big-next { grid-area: next; margin-top: 4px; }
   #lesson[data-step=time] #stage .lane { grid-column: 1; height: auto; min-height: 160px; margin: 4px 0 0; }
   #lesson[data-step=time] #stage .big { grid-column: 2; display: flex; justify-content: center; padding-top: 0; }
@@ -623,3 +627,5 @@ html.capture #lesson #stage #strip .grp { flex-wrap: wrap; }
 .view-row[hidden] { display: none; }
 .view-row .b { flex: 1 1 calc(100% - 64px); }
 .view-row .seg { flex: 1 1 100%; margin-left: 38px; }
+/* ROUND_SAYS (js/lesson-plan.js): a round's line that is wider than a small or turned phone goes one size down instead of being cut */
+#lesson #stage #msg.long { font-size: var(--t-row); letter-spacing: -.01em; min-height: 30px; }

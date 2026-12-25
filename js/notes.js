@@ -140,8 +140,10 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 // ONCE, in the one quiet line under the note, as in ChatGPT's Focus view; the row of notes is names only again. false: as in 942.
 // HINT_ROOM (24 December): in Slowly a tall note name no longer covers the line above it (style-sf.css). false: as before.
 // MARK_DARK (25 December): in Listen, before Play, the ×N mark on the lit first note is dark (style-study.css). false: cream on cream.
+// SIDE_NECK (25 December): on a phone on its side all six strings stand above the Stop bar (style-lesson.css). false: string 1 lay under it.
+// PLAY_PLAYS (25 December): the round play button of a song without a recording opened Listen and stayed silent; now it plays. false: as before.
 // MAQAM_FEW (25 December): an upload of fewer than 12 sure notes never says "likely" beside its maqam; also songs already saved. false: as in 953.
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true, SF_ALL: true, HINT_ROOM: true, MARK_DARK: true, SF_CLEAN: true, MAQAM_FEW: true };
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true, SF_ALL: true, HINT_ROOM: true, MARK_DARK: true, SIDE_NECK: true, PLAY_PLAYS: true, SF_CLEAN: true, MAQAM_FEW: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + half :   // a quarter-tone home (Sikah, Huzam): 'Mi½♭' -> 'مي½♭'

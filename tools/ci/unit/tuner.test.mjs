@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes, TUNE_THIRD_CHECK, OLD_WORD, LOW5_ASK, lowFifth } from '../../../js/tuner.js';
+import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes, TUNE_THIRD_CHECK, OLD_WORD, LOW5_ASK, lowFifth, TUNE_NEW, OudMemory, soundMap, newPick, newSound, anew } from '../../../js/tuner.js';
 import { STRINGS } from '../../../js/notes.js';
 
 const SR = 44100;
@@ -248,4 +248,151 @@ test('LOW5_ASK: a reading against another goal is not shown after the tuning was
   assert.equal(tr.view.prev, -200);
   tr.cur = { ...tr.cur, midi: 41 };
   assert.equal(tr.view.prev, null);
+});
+
+// ---- TUNE_NEW.PLUCK (24 December 2026): one pluck counts for one string only. Where the fault of the old way is shown too, the test proves something.
+/** Sounds put together: { at, f, amps, g, tau, rise, click }. click = the risha: 4 ms of hiss. */
+function mix(sec, parts, sr = SR) {
+  const x = new Float32Array(Math.round(sec * sr)); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
+  for (let i = 0; i < x.length; i++) x[i] = rnd() * 4e-5;
+  for (const { at, f, amps = [1, 0.7, 0.45, 0.3, 0.2], g = 0.2, tau = 0.8, rise = 0.006, click = true } of parts) {
+    for (let i = Math.round(at * sr); i < x.length; i++) {
+      const t = i / sr - at, e = g * Math.min(1, t / rise) * Math.exp(-t / tau); if (t > 0.1 && e < 1e-6) break;
+      let v = 0; for (let h = 0; h < amps.length; h++) v += amps[h] * Math.sin(2 * Math.PI * (h + 1) * f * t + h);
+      x[i] += e * v + (click && t < 0.004 ? g * 0.5 * rnd() : 0);
+    }
+  }
+  return x;
+}
+/** The screen's own loop, 60 frames a second: the low-passed sound for the pitch and the map, the level above 2 kHz for the click. */
+function listen(x, { strings = ARABIC6, on = true, lock = null, act = null } = {}) {
+  const biq = (y, low, f) => { const w = 2 * Math.PI * f / SR, c = Math.cos(w), al = Math.sin(w) / 2, a0 = 1 + al, b0 = low ? (1 - c) / 2 : (1 + c) / 2, b1 = low ? 1 - c : -(1 + c), z = new Float32Array(y.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < y.length; i++) { const v = (b0 * (y[i] + x2) + b1 * x1 + 2 * c * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = y[i]; y2 = y1; y1 = v; z[i] = v; } return z; };
+  const lo = biq(biq(biq(x, false, 45), true, 1000), true, 1000), hi = biq(biq(x, false, 2000), false, 2000);
+  const was = { ...TUNE_NEW }; TUNE_NEW.PLUCK = TUNE_NEW.WHOLE = on;
+  try {
+    const tr = new StringTracker(strings), out = [], N = 8192; if (lock) tr.lock(lock);
+    for (let k = 1; k / 60 < x.length / SR; k++) {
+      const t = k / 60, e = Math.floor(t * SR), buf = new Float32Array(N); for (let i = Math.max(0, N - e); i < N; i++) buf[i] = lo[e - N + i];
+      const fr = analyzeFrame(buf, SR);
+      if (on) { fr.map = soundMap(buf, SR); let s = 0; for (let i = Math.max(0, e - 1024); i < e; i++) s += hi[i] * hi[i]; fr.hf = 10 * Math.log10(s / 1024 + 1e-14); }
+      if (act) act(tr, t);
+      tr.push(fr, t); tr.tick(t);
+      const v = tr.view; out.push({ t, n: v.mode === 'live' && v.string ? v.string.n : 0, mode: v.mode, other: v.other ? v.other.n : 0, credit: v.credit, settled: v.settled, onset: tr.onsetT });
+    }
+    return out;
+  } finally { Object.assign(TUNE_NEW, was); }
+}
+const names = (V, from = 0, to = 99) => [...new Set(V.filter((v) => v.t >= from && v.t < to && v.n).map((v) => v.n))].sort().join('');
+
+test('TUNE_NEW.PLUCK: high sol with the string an octave below ringing along never names or credits string 5', () => {
+  const x = mix(2.4, [{ at: 0.5, f: hzOf(55), g: 0.2, tau: 0.28 }, { at: 0.52, f: hzOf(43), g: 0.03, tau: 1.6, rise: 0.12, click: false }]);
+  assert.match(names(listen(x, { on: false })), /5/, 'the fault must show with the switch off, or this test proves nothing');
+  const V = listen(x); assert.equal(names(V), '2'); assert.ok(V.some((v) => v.n === 2 && v.credit && v.settled != null));
+});
+
+test('TUNE_NEW.PLUCK: do and sol ringing together on a do-do oud never read as the low do (string 6)', () => {
+  const x = mix(3.2, [{ at: 0.4, f: hzOf(55), g: 0.16, tau: 1.6 }, { at: 1.4, f: hzOf(60), g: 0.16, tau: 1.2 }]);
+  assert.match(names(listen(x, { strings: DODO, on: false }), 1.4), /6/, 'the fault must show with the switch off');
+  const V = listen(x, { strings: DODO }); assert.equal(names(V, 0, 1.4), '2'); assert.equal(names(V, 1.65), '1');
+  assert.ok(V.every((v) => v.mode !== 'far'), 'the plucked string is known: never "not an open string"');
+});
+
+test('TUNE_NEW.PLUCK: the first name of a pluck is the right one, and it comes within 0.25 s', () => {
+  for (const [n, m] of [[1, 60], [2, 55], [3, 50], [4, 45], [5, 43], [6, 41]]) {
+    const V = listen(mix(1.4, [{ at: 0.5, f: hzOf(m) }])), first = V.find((v) => v.n);
+    assert.equal(names(V), String(n)); assert.equal(first.n, n); assert.ok(first.t - 0.5 <= 0.25, `string ${n} named after ${(first.t - 0.5).toFixed(2)} s`);
+  }
+});
+
+test('TUNE_NEW.PLUCK: a pair that swells by itself is one pluck, a second pluck is two', () => {
+  const pair = (at, g = 0.12) => [{ at, f: hzOf(50) * 2 ** (-8 / 1200), g, tau: 1.2, amps: [1, 0.4, 0.2] }, { at: at + 0.002, f: hzOf(50) * 2 ** (8 / 1200), g: g * 0.95, tau: 1.2, amps: [1, 0.4, 0.2], click: false }];
+  const picks = (V) => new Set(V.filter((v) => v.n === 3 && v.credit).map((v) => v.onset.toFixed(2))).size;
+  assert.equal(picks(listen(mix(3, pair(0.5)))), 1); assert.equal(picks(listen(mix(4, [...pair(0.5), ...pair(2.2)]))), 2);
+});
+
+test('TUNE_NEW.PLUCK: locked on one string, the string before it may ring on without a word; a wrong pluck is named', () => {
+  const ring = { at: 0.4, f: hzOf(41), g: 0.2, tau: 1.6 };
+  const V = listen(mix(4, [ring, { at: 2.2, f: hzOf(45), g: 0.2, tau: 0.8 }]), { lock: 6, act: (tr, t) => { if (Math.abs(t - 1.2) < 0.005) tr.lock(5); } });
+  assert.equal(names(V, 0, 1.2), '6'); assert.ok(V.filter((v) => v.t > 1.25 && v.t < 2.2).every((v) => v.mode === 'wait'), 'the old string must not be called a wrong string');
+  assert.ok(V.some((v) => v.t > 2.2 && v.mode === 'far' && v.other === 4)); assert.equal(names(V, 1.25), '');
+});
+
+test('TUNE_NEW.PLUCK: scrape first, string 0.15 s later (a slow, short pluck): the string has the name, not the scrape', () => {
+  const x = mix(2, [{ at: 0.5, f: hzOf(45), g: 0.006, tau: 0.3 }, { at: 0.62, f: hzOf(50), g: 0.2, tau: 0.4 }]);
+  assert.equal(names(listen(x), 0.85), '3');
+});
+
+test('TUNE_NEW.PLUCK: the same string plucked again while it rings is the same string, a new one is new', () => {
+  assert.equal(names(listen(mix(3, [{ at: 0.5, f: hzOf(45), tau: 1.5 }, { at: 1.3, f: hzOf(45.1), g: 0.25, tau: 0.8 }]))), '4');
+  assert.equal(names(listen(mix(3, [{ at: 0.5, f: hzOf(45), tau: 1.5 }, { at: 1.3, f: hzOf(50), g: 0.35, tau: 0.8 }])), 1.6), '3');
+});
+
+test('TUNE_NEW.PLUCK: the tone the app plays itself is never read, the next pluck is', () => {
+  const x = mix(5, [{ at: 1, f: hzOf(43), g: 0.2, tau: 1.4 }, { at: 3.6, f: hzOf(43), g: 0.2, tau: 0.8 }]);
+  const V = listen(x, { act: (tr, t) => { if (t > 0.98 && t < 3) { const p = tr.push; tr.push = () => { tr.push = p; tr.rest(t); }; } } });
+  assert.equal(names(V, 0, 3.6), ''); assert.equal(names(V, 3.6), '5');
+});
+
+test('TUNE_NEW.PLUCK: a string plucked again, softer than it still rings, under two others is new; ringing alone is not', () => {
+  const near = 1.003, ring = [{ at: 0.3, f: hzOf(50), g: 0.1, tau: 1.5 }, { at: 0.35, f: hzOf(43), g: 0.1, tau: 1.5 }], old = { at: 0.4, f: hzOf(45), g: 0.12, tau: 1.2 }, x0 = mix(1.6, [...ring, old]);
+  /* the risha stops the string: its old sound ends where the new one starts */
+  const cut = mix(1.6, ring), e = Math.round(near * SR), again = Float32Array.from(x0, (v, i) => (i < e ? v : cut[i])), add = mix(1.6, [{ at: near, f: hzOf(45), g: 0.05, tau: 0.8 }]); for (let i = e; i < again.length; i++) again[i] += add[i];
+  const look = (x) => { const k = Math.round((near + 0.16) * SR), N = newSound(x.subarray(Math.max(0, k - 32768), k), SR, 0.14, 0.5); return { N, P: newPick(N.rest, N.was, 0, 0.1) }; };
+  const a = look(again); assert.ok(Math.abs(a.P.m - 45) < 0.4, `heard ${a.P.m.toFixed(1)}`); assert.ok(anew(a.N, 45) > -2, `new on its partials: ${anew(a.N, 45).toFixed(1)} dB`);
+  const b = look(x0); for (const m of [43, 45, 50]) assert.ok(anew(b.N, m) < -6, `${m} only rings: ${anew(b.N, m).toFixed(1)} dB`);
+});
+
+test('newPick: the string plucked under another one that rings as loud', () => {
+  for (const [ring, pluck] of [[55, 60], [60, 55], [45, 50], [43, 41], [41, 45], [50, 43]]) {
+    const x = mix(1.6, [{ at: 0.2, f: hzOf(ring), g: 0.2, tau: 1.5 }, { at: 1, f: hzOf(pluck), g: 0.2, tau: 0.8 }]);
+    const at = (t) => { const e = Math.round(t * SR); return soundMap(x.subarray(e - 8192, e), SR); };
+    const r = newPick(at(1.17), at(0.9)); assert.ok(Math.abs(r.m - pluck) < 0.3, `${pluck} under ${ring}: heard ${r.m.toFixed(1)}`);
+  }
+});
+
+test('TUNE_NEW.PLUCK: a thick string that starts on its third partial (or its second) ends under its own name', () => {
+  for (const [strings, m, n, h] of [[DODO, 36, 6, 3], [DODO, 41, 5, 2], [ARABIC6, 41, 6, 3]]) {
+    /* the first 0.15 s the high partial is far louder than all the rest, then the string sounds as usual */
+    const x = mix(2, [{ at: 0.5, f: hzOf(m) * h, g: 0.25, tau: 0.05, amps: [1, 0.3] }, { at: 0.5, f: hzOf(m), g: 0.2, tau: 0.9, rise: 0.15 }]);
+    const V = listen(x, { strings }), late = V.filter((v) => v.t > 1 && v.n); assert.ok(late.length > 10, `string ${n} is named`); assert.ok(late.every((v) => v.n === n), `string ${n}: named ${names(V, 1)}`);
+  }
+});
+
+// TUNE_NEW.WHOLE (24 December 2026): which string it was, from every pluck so far
+/** The memory alone: [string, cents off] one after another -> the names it gives. */
+const story = (S, seq, tells = {}) => { const M = new OudMemory(S), got = []; seq.forEach(([n, c], i) => { const m = S.find((s) => s.n === n).midi + c / 100, w = M.weigh(m); M.start(m, 0, w.n); if (tells[i]) M.tell(tells[i]); M.settle(m); got.push({ n: w.n, m: M }); }); return { got: got.map((g) => g.n), M }; };
+
+test('TUNE_NEW.WHOLE: an oud near its notes is named as before, in any order', () => {
+  for (const S of [ARABIC6, DODO]) for (const order of [[1, 2, 3, 4, 5, 6], [6, 5, 4, 3, 2, 1], [3, 6, 1, 5, 2, 4]]) for (const c of [-40, 0, 40]) assert.deepEqual(story(S, order.map((n) => [n, c + (n % 2 ? 6 : -6)])).got, order);
+});
+
+test('TUNE_NEW.WHOLE: an oud 100, 200 or 300 cents low as a whole: right from the third string on, from thick to thin and back', () => {
+  for (const S of [ARABIC6, DODO]) for (const low of [-100, -200, -300]) for (const order of [[6, 5, 4, 3, 2, 1], [1, 2, 3, 4, 5, 6]]) {
+    const { got } = story(S, order.map((n) => [n, low + (n % 2 ? 12 : -12)])); assert.deepEqual(got.slice(2), order.slice(2), `${S === DODO ? 'do-do' : 'fa'} ${low} ${order.join('')}: ${got.join('')}`);
+  }
+});
+
+test('TUNE_NEW.WHOLE: his answer sets the strings after it right', () => {
+  const S = ARABIC6, seq = [[5, -200], [4, -200], [3, -200], [2, -200]];   /* صول a whole step low sounds just like فا */
+  assert.equal(story(S, seq).got[0], 6, 'the first pluck alone cannot be known');
+  assert.deepEqual(story(S, seq, { 0: 5 }).got.slice(2), [3, 2]);
+  /* the second pluck is 43.0: string 4 a whole step low, or string 5 just tuned up. Both stay possible, so it can ask */
+  const { M } = story(S, seq.slice(0, 2), { 0: 5 }); assert.ok(M.p[5] > 0.02 && M.p[4] > 0.02 && !(M.p[6] > 0.02), JSON.stringify(M.p));
+});
+
+test('TUNE_NEW.WHOLE: a string far too high is never sent higher: the memory names the string that would need the other direction', () => {
+  const S = ARABIC6, M = new OudMemory(S); for (const [n, c] of [[6, 0], [5, 0], [4, 0]]) { const m = S.find((s) => s.n === n).midi + c / 100; M.start(m); M.settle(m); }
+  M.start(52.6); M.settle(52.6);   /* ري 260 high, or صول 240 low: both not heard yet */
+  assert.ok(M.p[3] > 0 && M.p[2] > 0); const guess = M.weigh(52.6).n, says = guess === 2 ? -240 : 260, other = [...(says < 0 ? lookAlikes(S, S.find((s) => s.n === guess), says, (n) => M.notThis(n)) : []), ...M.against(guess, says)].map((s) => s.n);   /* as the screen asks */
+  assert.ok(guess === 3 || other.includes(3), 'when it says Tighten, string 3 is in the question');
+  assert.equal(M.notThis(4), true); assert.equal(M.notThis(3), false);
+});
+
+test('TUNE_NEW.WHOLE: a new tuning forgets the old one', () => {
+  const { M } = story(ARABIC6, [[6, -200], [5, -200], [4, -200]]); M.forget(); assert.equal(M.now, null); assert.deepEqual(M.H.map((h) => Object.keys(h.at).length), [0]); assert.equal(M.weigh(41).n, 6);
+});
+
+test('TUNE_NEW: the switches exist and what is off changes nothing the screen reads', () => {
+  assert.deepEqual(Object.keys(TUNE_NEW), ['PLUCK', 'WHOLE', 'LEAD']); const was = { ...TUNE_NEW }; Object.assign(TUNE_NEW, { PLUCK: false, WHOLE: false, LEAD: false });
+  try { const tr = new StringTracker(ARABIC6); tr.push(analyzeFrame(synthPluck({ f1: hzOf(45) }).subarray(20000, 20000 + frameSize(SR)), SR), 1); assert.equal(tr.own, null); assert.equal(tr.view.credit, true); } finally { Object.assign(TUNE_NEW, was); }
 });

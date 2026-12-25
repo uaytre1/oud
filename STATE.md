@@ -32,7 +32,88 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.960 (Claude, live since 25 December 2026, 02:47)
+## Live now: build 2026-12-23.976 (Claude, live since 25 December 2026, 10:19)
+- `CALM_OLD` (js/tuner.js): an earlier reading stands in only for a sound within 40 cents of it. Changed test, old copy: `tools/old-tests/2026-12-25-976-calm-name.test.mjs.txt`. Not on a real phone.
+- The first reviewer's sounds: a name in talk 11 to 21 > 3 of 30 sentences, all noises 5 of 90, none for half a second; very soft plucks in noise answered 61 of 61 (53 to 55 with 973). "Tighten" to a right or too high string 0 of 567, wrong direction 0, named right 205 of 244.
+- Way back: the restore tag before-976, or its switch off.
+
+## Before that: build 2026-12-23.975 (Claude, live since 25 December 2026, 10:17)
+- `AGAIN_SURE` (js/analyze.js `againFits`, asked in js/app.js `waitNote`). Not on a real phone.
+- 18 plays of a reviewer: the two false "Clean take" are gone ("A little higher", "1 note to fix"), the 16 others end the same. 54 real takes: the same 365 right notes; 4 plucks more are said to be wrong, all 0.7 to 1.1 half steps off (a first form blamed 13 plucks of the very same place and was changed).
+- Way back: the restore tag before-975, or its switch off.
+
+## Before that: build 2026-12-23.974 (Claude, live since 25 December 2026, 10:15)
+- `TURN_LIVE` (js/tuner.js). Not on a real phone, no real peg: real plucks whose pitch was moved by the computer.
+- Eight real plucks turned through their note while ringing: "Tighten" stood up to 0.8 s too long, once until the end > at most 0.18 s, never left standing. Two reviewers' sounds with builds 973 to 975 together: "Tighten" to a right or too high string 0 of 567, wrong direction 0, named right 205 and 207 of 244 in two runs (today's app 206 and 207), largest reading error 6 to 7 > 3 to 4 cents.
+- Way back: the restore tag before-974, or its switch off.
+
+## Before that: build 2026-12-23.973 (Claude, live since 25 December 2026, 10:12)
+- Whole oud 1, 2, 3 half steps low, strings named right of 144: 116, 89, 8 > 144, 136, 144; wrong direction 0, 15, 87 > 0, 4, 0. While other strings ring: right 151 > 201 of 216, ticks on a wrong string 49 > 0. Normal oud: questions 5.6 > 0 %. A real low, uneven oud (17 picks): strings 3 and 1 named right 0 > 100 and 99 %, wrong direction 760 readings > 0.
+- Two reviewers' sounds: "Tighten" to a string that is right or too high 8 of 567 plucks > 0; named right 206 > 208 of 244; wrong direction 0; answer after 0.22 s as before. Not better: very soft plucks in noise get an answer 54 times instead of 60 of 61; on an oud where every string is a half step off another way it asks more (22 of 88, before 11); talk flashes a name more often (11 of 30, before 3; never half a second).
+- `TUNE_NEW.PLUCK`, `TUNE_NEW.WHOLE`, `ASK_LESS` (js/tuner.js). Built on 24 December, joined with builds 963 to 965. All off = build 972, look for look. Not on a real phone.
+- Way back: the restore tag before-973, or its switch off.
+
+## Before that: build 2026-12-23.972 (Claude, live since 25 December 2026, 08:58)
+- A line counts as learned as before (clean at 80 %). A round that was not clean opens at its own speed, as before. Tried in the real page: clean at 50 % > "Start · 60%", not clean > "Start · 50%". `SPEED_KEPT` (js/lesson-plan.js `openSpeed`). Not on a real phone.
+- Way back: the restore tag before-972, or its switch off.
+
+## Before that: build 2026-12-23.971 (Claude, live since 25 December 2026, 07:11)
+- `PASS_SURE` (js/analyze.js `passFits`, asked in js/app.js `waitNote`). Not on a real phone.
+- 54 real Slowly takes played through the lesson before and after: the same 365 right notes and 292 mistakes, tick for tick.
+- Way back: the restore tag before-971, or its switch off.
+
+## Before that: build 2026-12-23.970 (Claude, live since 25 December 2026, 07:08)
+- The same words as in Slowly, shown for 3 s as before. `ROUND_SAYS` (js/lesson-plan.js `heardPlay`, `noteToWatch`; js/app.js `finishAlong`, `threeChecks`). Not on a real phone.
+- The reviewer's made players (wrong note, stops half way, silent, all right) on three lines: each gets its own true sentence; before, "Watch X" or nothing. Longest line measured at 390, 320 and 844 px wide: nothing cut.
+- Way back: the restore tag before-970, or its switch off.
+
+## Before that: build 2026-12-23.969 (Claude, live since 25 December 2026, 07:06)
+- Three songs in a browser at 390 px: first sound 0.14 to 0.42 s after the tap (before: none). `SHOW.PLAY_PLAYS` (js/notes.js; `playWhenOpen` in js/app.js). Songs with a recording were right already. Not on a real iPhone, which allows sound only after a tap: the sound is woken in that very tap.
+- Way back: the restore tag before-969, or its switch off.
+
+## Before that: build 2026-12-23.968 (Claude, live since 25 December 2026, 07:04)
+- 844x390, 667x375 and 932x430, Slowly and In time: neck ends 3 to 6 px above the bar, nothing to scroll (before: 43 to 46 px under it on the smaller two). Upright phones and iPads: not touched. `SHOW.SIDE_NECK` (js/notes.js, style-lesson.css). Not on a real phone.
+- Way back: the restore tag before-968, or its switch off.
+
+## Before that: build 2026-12-23.967 (Claude, live since 25 December 2026, 07:02)
+- Measured at 390x844, 320x568 and 844x390: nothing cut, the button stays on the screen. `HELP_WHOLE` (js/tuner.js, style-tuner.css). Not on a real iPhone.
+- Way back: the restore tag before-967, or its switch off.
+
+## Before that: build 2026-12-23.966 (Claude, live since 25 December 2026, 07:00)
+- In songs nothing changes: in 54 real takes 12 of 237 right ticks came from such a reading, and one of them was loud and a rightly played note (a first form of this mend would have refused it: found by playing the takes before and after). The takes are now the same, tick for tick.
+- `OWN_LOW` (js/analyze.js, asked in js/app.js `waitNote`). The same note an octave lower (string 5 صول for string 2) still counts. Not on a real phone.
+- Way back: the restore tag before-966, or its switch off.
+
+## Before that: build 2026-12-23.965 (Claude, live since 25 December 2026, 06:57)
+- A string that is too weak to settle still gets its name after 0.35 s, a tapped string keeps it always. `CALM_NAME` (js/tuner.js). Not on a real phone.
+- 90 made sounds (talk, claps, taps): a string's name shown 51 -> 16 times, for half a second or longer 23 -> 0. The 244 plucks: named right 206 (204 before), answer after 0.22 s as before; one very soft pluck in noise is no longer shown.
+- Way back: the restore tag before-965, or its switch off.
+
+## Before that: build 2026-12-23.964 (Claude, live since 25 December 2026, 06:55)
+- Only from 50 cents too high on, and only when the string above has no tick yet. `LOOSEN_SURE` (js/tuner.js). Not on a real phone.
+- The reviewer's 244 plucks: wrong direction 3 -> 0; of the 88 that were 100 cents off, an order for the wrong string 3 -> 0, asked 7 -> 10.
+- Way back: the restore tag before-964, or its switch off.
+
+## Before that: build 2026-12-23.963 (Claude, live since 25 December 2026, 06:45)
+- 1 A right low دو on string 6, its peg tapped: the app asks "Low دو on string 6?" (it said "Tighten, 501 cents low"). 2 A string that has its tick and is then turned far too high sounds like the next one, low: the cents stay, the word is "Too low" and the hint names the other string. 3 The octave check names the string that is further from its own note. 4 A string exactly 300 cents too high is asked about.
+- Found by a fresh reviewer who was told nothing, on made clips of real plucks through the app's own page. `TIGHTEN_SURE` (js/tuner.js). Not on a real phone, no real oud.
+- 384 to 391 plucks that were right or too high: "Tighten" shown 11 times -> 0. All 244 plucks of the main set: named right 204 -> 205, answer after 0.22 s as before.
+- Way back: the restore tag before-963, or its switch off.
+
+## Before that: build 2026-12-23.962 (Claude, live since 25 December 2026, 06:27)
+- `OUD_CHECK.TALK` (js/upload-analyze.js): the voice slides and its pitches fit no maqam; both signs were already worked out by the reader and are now read together.
+- Twelve made voices in five languages: 11 are refused now, 0 before. The rule was fixed while six of them were still unread; of those six 5 are caught (one deep English voice is not: that stays as it was).
+- Real playing: none of 290 saved recordings lies over the line, also not with a singer or with talk over the oud. The two nearest and a clean one were read again with this build and stay songs.
+- Made voices only, no recorded person talking. `TALK: false` = as before.
+- Way back: the restore tag before-962, or its switch off.
+
+## Before that: build 2026-12-23.961 (Claude, live since 25 December 2026, 04:20)
+- Before, a count of strokes was enough: on 1,152 made pieces of another rhythm or none it named one, sure and wrong, 440 times; now 0 of 792. The 42 labelled recordings: wrong and sure 2 -> 0, right 2 and 2. Eighteen lesson passages of a teacher who says the rhythm: 5 of 9 plain ones named (before 1 on the same strokes), wrong names 0.
+- مقسوم is not named any more: only one real recording of it. A round with عربي's own gaps and loudness by chance is still called عربي (7 of 33 made ones).
+- `RHYTHM_2` (js/rhythm.js, worked out in js/upload-worker.js, words in js/app.js). Only newly read or updated uploads. Off: the old words. Not on a real phone.
+- Way back: the restore tag before-961, or its switch off.
+
+## Before that: build 2026-12-23.960 (Claude, live since 25 December 2026, 02:47)
 - Contrast of the mark against its ground 1.1 -> 16.3. In the song tried (45 lines) 17 lines begin with such a note. Nothing else on the screen changes.
 - `SHOW.MARK_DARK` (js/notes.js; class `mark-dark` set in js/app.js; rule in style-study.css). Off = as before, tried both ways at 390 px in a browser. Not on a real phone.
 - Way back: the restore tag before-960, or its switch off.

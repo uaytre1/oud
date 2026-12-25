@@ -1,22 +1,35 @@
 {
- "updated": "2026-12-19T07:37:42+03:00",
- "build": "2026-12-19.915",
- "headline": "Overnight: three builds live, measured on a new test with exact answers",
- "sub": "Low-tuned ouds now read in the right key, a drum clip is no longer refused, a tremolo bug is fixed, tremolos under a drum or voice are kept, and Check tuning works. Fast notes and tremolos are still far from 90 %: that is the work now.",
+ "updated": "2026-12-25T07:12:44+03:00",
+ "build": "2026-12-23.971",
+ "headline": "The night of 25 December: 23 builds live, 949 to 971",
+ "sub": "The tuner no longer tells you to tighten a string that is too high. The first lesson and In time tell you what they really heard. Uploads keep your corrections and learned lines.",
  "needs_you": [],
  "now": [
   {
-   "who": "Opus, the lead",
-   "state": "working",
-   "what": "Checks every result against the benchmark, releases what passes, keeps usage inside the week."
-  },
-  {
-   "who": "Builders",
+   "who": "Claude, the lead",
    "state": "waiting",
-   "what": "One builder at a time (the week is at 74 % of the 80 % stop). Next: fast-run strokes the app does not hear."
+   "what": "Morning report is in the chat. New reviewers measure again after the usage reset."
   }
  ],
  "changed": [
+  {
+   "t": "07:12",
+   "at": "2026-12-25T07:12:44+03:00",
+   "title": "Tuner (963, 964, 965, 967)",
+   "note": "Wrong Tighten 11 times to 0 on a reviewer's own clips. It asks when a sound fits two strings. Talk and knocks show no string name."
+  },
+  {
+   "t": "07:12",
+   "at": "2026-12-25T07:12:44+03:00",
+   "title": "Lessons (959, 960, 966, 968 to 971)",
+   "note": "The first lesson no longer accepts the wrong low string. After a round the app says what it heard. A turned phone shows all six strings. The play button plays at the first tap."
+  },
+  {
+   "t": "07:12",
+   "at": "2026-12-25T07:12:44+03:00",
+   "title": "Uploads (954 to 962)",
+   "note": "Corrections and learned lines stay after an update. ×2 and ×3 stand on the right notes. A rhythm is named only when the strokes prove it. Only talking is no longer turned into a song."
+  },
   {
    "t": "07:37",
    "at": "2026-12-19T07:37:42+03:00",
@@ -46,75 +59,57 @@
    "at": "2026-12-18T12:20:00+03:00",
    "title": "Five videos pulled back after you listened",
    "note": "متشابهة بالدور, هزمتني, اسمحيلي يالغرام, عيني يامطراي and انتحل شخصيتك in ري are out of the posting folders. Three of them had passed every check, so the checks do not yet prove a video sounds right. Two benchmarks are being built: one from the songs whose notes are known exactly, one from your answers."
-  },
-  {
-   "t": "11:50",
-   "at": "2026-12-18T11:50:00+03:00",
-   "title": "حب من تحب to post is fixed",
-   "note": "The short video said نهاوند صول; it now says بياتي ري, the same opening you posted, in dark and light."
-  },
-  {
-   "t": "11:50",
-   "at": "2026-12-18T11:50:00+03:00",
-   "title": "Every delivered video was checked for the wrong key: all are right",
-   "note": "The old note check cannot tell one key from another, so each note's own pitch was measured two ways. One file is held back: the newest whole song of اعبر على جفوني, where most of the added fast picks have the wrong note. A proven version is being made."
-  },
-  {
-   "t": "09:55",
-   "at": "2026-12-18T09:55:00+03:00",
-   "title": "عيني يامطراي is ready (number 14)",
-   "note": "Its first part did not pass the note check, so the video maker looked for another part of the song that does. The two talking lessons now have playing-only versions for your ear."
   }
  ],
  "next": [
   {
-   "title": "Fast-run strokes the app does not hear",
-   "note": "Most come under 90 ms after the stroke before: the last stroke raises the bar for the next."
+   "title": "Measure tuner, lessons and first use again",
+   "note": "New reviewers who are told nothing."
   },
   {
-   "title": "Tremolo strokes the treble click misses",
-   "note": "Two counters tried and stopped (they could not tell a tremolo from repeated picks); two more ideas written down."
+   "title": "In time: the result card disappears at once",
+   "note": "Found by the reviewer; the next lesson mend."
   },
   {
-   "title": "The rhythmic risha",
-   "note": "Your teacher video: maqsum is five down strokes; your clip 2 measured as five-stroke groups every 0.9 s."
+   "title": "Low دو right after open ري is sometimes not heard",
+   "note": "Found by the reviewer."
   }
  ],
  "numbers": [
   {
-   "label": "Real songs with certain notes: right and sure",
-   "now": "87",
+   "label": "Upload: notes right on three printed sheets, laid by time",
+   "now": "83",
    "unit": "in 100",
-   "was": "was 86 on build 912",
-   "pct": 87
+   "was": "unchanged tonight (233 of 282)",
+   "pct": 83
   },
   {
-   "label": "Made fast pieces (your plucks): right and sure, first half",
-   "now": "44",
-   "unit": "in 100",
-   "was": "was 41 on build 913 (fair test sound)",
-   "pct": 44
+   "label": "Tuner, scored by a stranger (build 960)",
+   "now": "4.0",
+   "unit": "of 10",
+   "was": "before tonight's mends; measured again next",
+   "pct": 40
   },
   {
-   "label": "Made fast pieces: right and sure, hidden half",
-   "now": "24",
-   "unit": "in 100",
-   "was": "was 22 on build 913 (fair test sound)",
-   "pct": 24
+   "label": "Lessons, scored by a stranger (build 960)",
+   "now": "4.5",
+   "unit": "of 10",
+   "was": "before tonight's mends; measured again next",
+   "pct": 45
   },
   {
-   "label": "Tremolos found, hidden half",
-   "now": "37",
-   "unit": "in 100",
-   "was": "was 0 on build 914 (14 of 38 now)",
-   "pct": 37
+   "label": "First use, scored by a stranger (build 960)",
+   "now": "5.9",
+   "unit": "of 10",
+   "was": "before tonight's mends; measured again next",
+   "pct": 59
   },
   {
-   "label": "Real tremolo test",
-   "now": "100",
-   "unit": "in 100",
-   "was": "unchanged (34 of 34)",
-   "pct": 100
+   "label": "Screens, scored by strangers (build 951)",
+   "now": "6.4",
+   "unit": "of 10",
+   "was": "6.6 from the second one",
+   "pct": 64
   }
  ],
  "done": [

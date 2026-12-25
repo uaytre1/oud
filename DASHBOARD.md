@@ -13,7 +13,23 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.960
+## 2026-12-25 (Claude): live 2026-12-23.976
+- 976: Since build 973 a sentence spoken near the tuner flashed a string's name again, and one clear moment of talk came back with every sentence after it ("String 2 is 158 cents low"). The new reader did not start the clock of a name, and an old reading stood in for any later sound of that string.
+- 975: سي♮ played for دو was taken for "سي♭ again" (99 cents off), and the line ended "Clean take". The note before now has to be nearer than 60 cents, or the very place you plucked just before. An open string plucked before the first note is named ("Heard دو · play سي♭"), still without counting as a mistake.
+- 974: The number was the middle of the last second, so "Tighten" stood up to 0.8 s after the string had passed its note, and for good when the sound died first. Now the newest readings count as soon as the pitch moves, no order is left when the sound is gone ("Pluck it once more"), and a tick waits until the pitch stands still.
+- 973: A pluck now belongs to the string that is new in the sound, not to one that still rings, and the tuner remembers how the strings heard so far stand. So an oud that lies low as a whole is named right, and it asks less: under 50 cents there is no "Which string is it?" any more, but "Too low" and "If it is string 5, it is too high", without an order.
+- 972: After a clean round at 50 % the loop goes on at 60 %, but after closing the app In time offered 50 % again: only a round at 80 % or more was read as passed. Now it opens where your last clean round had led.
+- 971: In Slowly a quick note is passed over when the pick fits the note after it, so the lesson never waits for the microphone. A wrong سي♮ for a quick ري fitted the سي♭ after it (99 cents off), and ري got a ✓. The next note must now be nearer than 60 cents.
+- 970: In time with Loop on said only "Watch دو", whether the note was wrong or not heard, and nothing at all after a silent round. Now: "Heard ري · play دو", "دو not heard", or "Nothing heard · move closer".
+- 969: On the page of a song without a recording the round play button opened Listen and stayed silent; only a second tap played. Now the first tap plays, and one more tap stops.
+- 968: With the phone turned, strings 1 and 2 lay under the Stop bar in Slowly and In time, and the note asked for in the first lesson is string 1. The neck is now only as large as the room above the bar.
+- 967: In the tuner both help lines ended in "…" on a phone, just before the word "Allow". They now take two lines, and no line begins with an arrow.
+- 966: In the first lesson ("Open strings", Slowly) the low string فا (6), plucked alone, got "Right: دو". It lies an octave and a fifth under دو, one of the misreadings of a phone microphone that count as right. In a line of nothing but open strings a loud, clear pluck at the pitch of one of your own low strings is now that string: "Heard فا · play دو".
+- 965: Talking or knocking near the tuner flashed a string's name, note and cents; a knock left them there for 2 seconds. A name now waits until the sound has settled (0.2 s).
+- 964: String 4 a half step too low sounds exactly like string 5 a half step too high, and heard "String 5, Loosen". Now the app asks "Which string is it?" and a tap on the peg answers.
+- 963: Four ways were left in which a string that is right or already too high heard "Tighten"; following that can snap it. They are gone.
+- 962: When an upload holds only a talking voice, the app says that it does not sound like solo oud. Before, it said "Your song is ready" with 60 to 90 notes.
+- 961: In an upload, "Rhythm: عربي" is said only when the order of long and short strokes and the soft up stroke fit; else the app describes what it hears ("4 strokes a round") or says nothing.
 - 960: In Listen, before you press Play, the first note is lit cream; its small ×2 mark was cream too and could not be seen. Now it is dark.
 - 959: In an upload, Listen on one line with the real recording stops before the next line's first note and starts after the note before it.
 - 958: When the app moves a whole upload to the right key, the small ornament notes move with it.

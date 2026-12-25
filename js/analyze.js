@@ -7,6 +7,14 @@ import { nameOf, sfOn, sfText } from './notes.js';
 export function octaveRelated(d, tol) {
   return [12, -12, -19.02, 24, -24].some((k) => Math.abs(d - k) < tol);
 }
+// OWN_LOW (25 December 2026, a fresh reviewer: in the very first lesson string 6 فا, plucked alone, got "Right: دو"): فا 41 lies an octave and a fifth
+// under دو 60, one of the misreadings above. In 54 real takes 12 of 237 ticks needed that kindness, 11 of them faint, but one was loud: a real ري (62) read
+// as 42.7. So it stays in every song, and only a line of nothing but open strings (its point is to find the string) takes a LOUD, clear pluck at the pitch
+// of one of his own low strings for that string. Only Slowly asks this (js/app.js waitNote). false = as before.
+export const OWN_LOW = { ON: true, LVL: 8, RISE: 12, NEAR: 0.4 };
+/** p: the pluck heard, r: the note asked, strings: the oud's open strings. true = it is one of the low strings, really plucked */
+export const ownLow = (p, r, strings) => OWN_LOW.ON && Math.abs(p.midi - r.midi + 19.02) < 0.6 && p.up == null && !p.weak && p.lvl >= OWN_LOW.LVL && p.rise >= OWN_LOW.RISE &&
+  strings.some((s) => s.midi < 45 && Math.abs(s.midi - p.midi) < OWN_LOW.NEAR);
 // The notes this song uses, in every octave: a played pitch belongs to the nearest one.
 let SCALE = [];
 // ORN_JUDGE: an ornament's other pitch belongs to the scale too (it is played, though never written as a note), so a pick
@@ -37,6 +45,17 @@ export function pitchMatch(midi, r) {
   if (octaveRelated(d, tol)) return 'octave';
   return null;
 }
+// PASS_SURE (25 December 2026, a fresh reviewer): in Slowly a fast note that was not heard is passed over when the pick fits the note after it, so the lesson
+// never waits for the microphone. A wrong سي♮ for the quick ري fitted the سي♭ after it, 99 cents off, and ري got a ✓. Now that next note must be nearer than
+// PASS_NEAR half steps. false = as before.
+export const PASS_SURE = true, PASS_NEAR = 0.6;
+export const passFits = (midi, r) => { const how = pitchMatch(midi, r); return !!how && (!PASS_SURE || how === 'octave' || Math.abs(midi - r.midi) < PASS_NEAR); };
+// AGAIN_SURE (25 December 2026, a second fresh reviewer): سي♮ played for دو, 99 cents over the سي♭ before it, was taken for "سي♭ again" and the line ended "Clean take".
+// The note before must now be nearer than PASS_NEAR half steps, as in PASS_SURE. And an open string plucked before the first note (a tuning check, not
+// counted) is now named. false = as before.
+export const AGAIN_SURE = true;
+/** was: the pitch he really played for that note. The same place plucked again is the same note, also when his finger was a little off both times (13 such plucks in the 54 real takes) */
+export const againFits = (midi, r, was = null) => (AGAIN_SURE ? passFits(midi, r) || (was != null && !!pitchMatch(midi, r) && Math.abs(midi - was) < PASS_NEAR) : !!pitchMatch(midi, r));
 // HONEST_GRADE (2026-12-12, the teaching critique F1: in his 41 In time takes of 2026-12-11, 37% of the notes counted
 // "right" were 70 cents or more off, while the same card's tip said "too low: almost a half step"). pitchMatch / pitchCost
 // still decide which note a pick IS (nearest-scale acceptance, 2026-11-21: the lesson moves on); the SCORE grades each

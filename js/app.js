@@ -13,11 +13,12 @@ import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNote
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
 import { DOZAN, REF_MIN, REF_MAX, REF_NEAR, shiftOf, recordingShift, recordingFits, tuningHeard, stringLow, saysOtherwise, appOudSays } from './ref-tuning.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, passFits, againFits, AGAIN_SURE, ownLow, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
 import { createPace, PATTERNS as PACE_PATTERNS } from './pace.js';
+import { rhythmSaid } from './rhythm.js';
 import { RISHA_LADDER } from './risha-ladder.js';   // COUNT TO EIGHT (#/eight)
 import { mountRishaLadder } from './risha-ladder-view.js';
 import { createPath, STAGES } from './path.js';
@@ -28,7 +29,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, lineEdgeOn, lineEdge } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
@@ -96,7 +97,7 @@ const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger 
 const unsureSay = (n) => (n.unsureOf ? `${n.unsureOf} unsure · ` : n.unsure ? 'Unsure · ' : '');
 const whereSay = (n) => (sfOn() ? unsureSay(n) + sfText(n) : where(n));
 const whereHTML = (n, extra = '') => (sfOn() ? `${unsureSay(n) ? `<span class="sf-more">${unsureSay(n)}</span>` : ''}${sfHTML(n, 'sf-big')}${extra ? `<span class="sf-more">${extra}</span>` : ''}` : where(n) + extra);
-setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM); document.documentElement.classList.toggle('mark-dark', SHOW.MARK_DARK);
+setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM); document.documentElement.classList.toggle('mark-dark', SHOW.MARK_DARK); document.documentElement.classList.toggle('side-neck', SHOW.SIDE_NECK);
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
 
@@ -1542,7 +1543,7 @@ function renderSong() {
   $('#svHeroT').textContent = heroT; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(heroT));   // LATIN_TITLE (.164)
   $('#svHeroT').classList.toggle('long', heroT.length > 14); $('#svHeroT').classList.toggle('xlong', heroT.length > 24);   // R9
   $('#svHeroMaq').textContent = song.exercise && EX_TILE[song.id] ? [song.title, song.id === 'maqamat' ? song.artist : ''].filter(Boolean).join(' · ')
-    : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamSaid(song), song.rhythm && song.rhythm.sure ? 'إيقاع ' + song.rhythm.words : ''].filter(Boolean).join(' · ');   // RHYTHM (step 3): an upload's rhythm when sure
+    : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamSaid(song), rhythmSaid(song)].filter(Boolean).join(' · ');   // RHYTHM, RHYTHM_2: an upload's rhythm when sure
   { const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
     svLine = sel; { const sl = $('#svHearSlow'); sl.hidden = typeof sel !== 'number'; sl.setAttribute('aria-label', `Hear line ${sel} slower`); }   // SLOW_LINE
     const preview = $('#svNextNotes');
@@ -1762,7 +1763,7 @@ async function renderSongPlayer() {
     try { await au.play(); box.classList.add('playing'); if (DESIGN_1222.SONG) glowNotes(() => (au.paused ? null : au.currentTime - s0)); $('#svPlay').setAttribute('aria-label', 'Pause'); } catch (_) { toast('Tap again to play.'); }
   };
   $('#svPlay').onclick = async () => {
-    if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
+    if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); if (SHOW.PLAY_PLAYS) audioCtx().resume().catch(() => {}); go('#/lesson/all/listen'); if (SHOW.PLAY_PLAYS) playWhenOpen(); return; }
     if (!au.paused || gapWait) { stop(); return; }   // B4: Pause during the loop's wait stops it
     if (seg !== whole && !seg.loop) { seg = whole; show(); drawMarks(); await play(seg.from); return; }   // the play button is the whole part again (a loop keeps looping)
     await play();
@@ -1851,6 +1852,12 @@ async function renderSongPlayer() {
     if (DESIGN_1222.SONG) { const end = line[line.length - 1].t + 1; glowNotes(() => { const t = base + (ac.currentTime - t0) * slower; return t > end ? null : t; }); }
     toast(`Line ${L}, slower, played by the app.`, 2500);
   };
+}
+/** PLAY_PLAYS: Listen of the whole song has opened by a play button: it starts by itself, as the button promised (once; not when he left or tapped first) */
+function playWhenOpen(tries = 20) {
+  const b = $('#mainBtn'); if (!/^#\/lesson\/all\/listen/.test(location.hash)) return;
+  if (b && b.offsetParent && $('#lesson').dataset.step === 'listen' && /^Listen/.test(b.textContent.trim())) { b.click(); return; }
+  if (tries > 0) setTimeout(() => playWhenOpen(tries - 1), 60);
 }
 async function renderWatchEntry() {
   const b = $('#svWatch'); if (!b) return;
@@ -2688,8 +2695,7 @@ function lessonSlow() {
 // ---- step 3: in time (notes slide to the line)
 function lessonTime() {
   const best = prog.get(lineNo).time;
-  if (!lessonTime.chosen) timeSpeed = currentGuideItem()?.speed ??
-    (best && best.pass ? fasterThan(best.speed) : best ? best.speed : 0.5);
+  if (!lessonTime.chosen) timeSpeed = currentGuideItem()?.speed ?? openSpeed(best, fasterThan);   // SPEED_KEPT (js/lesson-plan.js)
   lessonTime.chosen = false;
   renderSpeeds();
   // IN_TIME_STAGE: the lane shows the chips Start will move, where they will be at the Start tap (three beats and the 0.3 s
@@ -3393,7 +3399,7 @@ function coachDot(f) {
 function loopSay(text) {
   if (curScreen !== 'lesson') { toast(text, 3000); return; }
   const c = loopSay.cue = { text, until: performance.now() + 3000 };
-  say(text, 'warn'); clearTimeout(loopSay.t);
+  say(text, 'warn'); clearTimeout(loopSay.t); if (ROUND_SAYS) { const m = $('#msg'); m.classList.toggle('long', m.scrollWidth > m.clientWidth); }
   loopSay.t = setTimeout(() => { if (loopSay.cue === c && $('#msg').textContent === text) say(''); }, 3000);
 }
 function songBeat(notes) {
@@ -3648,12 +3654,12 @@ const practice = {
     // the asked note: judged at that pitch, so its cents feed the advice and the tune / finger checks (as 'octave' it
     // already counted right, without its cents)
     if (p.up != null && !p.weak && pitchMatch(p.midi, n) !== 'ok' && pitchMatch(p.up, n) === 'ok') p = { ...p, midi: p.up };
-    const d = p.midi - n.midi, how = pitchMatch(p.midi, n);
+    const d = p.midi - n.midi, how = this.list.every((x) => !x.finger) && ownLow(p, n, tunerStrings()) ? null : pitchMatch(p.midi, n);   // OWN_LOW: only where every note is an open string
     // WARM_PICKS (2026-12-12, teaching critique F5: his tuning check, open دو and صول at 1.35 and 2.89 s before the first ري at
     // 5.0 s, counted 2 of the 3 "wrong"): before the first note is found, a wrong pick of an OPEN string in the first
     // WARM_PICK_S seconds is a tuning check, not a mistake (4 s: the fake mic replay of that take hears them about 1 s later)
     if (WARM_PICKS && !how && this.wi === 0 && !(this.okTimes && this.okTimes.length) && p.t - this.audioT0 < WARM_PICK_S &&
-        (DOZAN.LOW_SET ? tunerStrings() : STRINGS).some((o) => Math.abs(p.midi - o.midi) < 0.5)) return;
+        (DOZAN.LOW_SET ? tunerStrings() : STRINGS).some((o) => Math.abs(p.midi - o.midi) < 0.5)) { if (AGAIN_SURE && !p.weak) say(`Heard ${nameOf(p.midi).ar} · play ${n.ar}`, 'warn'); return; }   // AGAIN_SURE: said, not counted
     // A written decoration before this target can sound like a later melody pick.
     if (!how && this.decorations?.get(n.t)?.some(midi => Math.abs(midi - p.midi) < 0.4)) return;
     // ORN_SLOWLY: the asked note's ornament (its other pitch: a grace before it, a mordent or trill starting on it) is not a
@@ -3661,11 +3667,11 @@ const practice = {
     if (!how && ORN_SLOWLY && ornOf(n) && ornPitch(p.midi, { midi: n.midi, orn: ornOf(n) })) { this.ornPick = { t: p.t, wi: this.wi }; this.ornHeard = (this.ornHeard || 0) + 1; return; }
     // the note just played right, heard again within half a second: it is still ringing, not a mistake
     const prev = this.lastOk;
-    if (!how && prev && p.t - prev.t < 0.5 && pitchMatch(p.midi, prev.n)) return;
+    if (!how && prev && p.t - prev.t < 0.5 && againFits(p.midi, prev.n, prev.pick && prev.pick.midi)) return;   // AGAIN_SURE
     // AGAIN_OK (2026-12-11, his Ajam take of 2026-12-02: 2 of its 4 "mistakes" were دو picked again before ري): a beginner
     // plucks the note he just got right again to check it. Picking the last right note again, with no wrong note since,
     // is never a mistake: a calm "again · now X" instead (twice per note; a third time counts, he may be stuck on it).
-    if (!how && prev && !this.lastBad && p.t - prev.t < 8 && pitchMatch(p.midi, prev.n) && (this.againHere || 0) < 2) {
+    if (!how && prev && !this.lastBad && p.t - prev.t < 8 && againFits(p.midi, prev.n, prev.pick && prev.pick.midi) && (this.againHere || 0) < 2) {
       this.againHere = (this.againHere || 0) + 1;
       say(`${prev.n.ar} again · now ${n.ar}${n.string ? ` (${n.tooLow ? 'lower than ' : ''}string ${n.string}${n.tooLow ? '' : n.finger ? `, finger ${n.finger}` : ', open'})` : ''}`, 'warn');
       return;
@@ -3683,7 +3689,7 @@ const practice = {
       for (let k = 1; k <= 2; k++) {
         const ahead = this.list[this.wi + k];
         if (!ahead || !fast(this.wi + k - 1)) break;
-        if (pitchMatch(p.midi, ahead)) {
+        if (passFits(p.midi, ahead)) {   // PASS_SURE
           for (let j = 0; j < k; j++) { this.fastPassed = (this.fastPassed || 0) + 1; this.left = 1; this.advance(); }
           return this.waitNote(p);
         }
@@ -3981,7 +3987,7 @@ const practice = {
     if (beatOn() && speed < BEAT_BELOW) for (let t = this.alongStart; t <= this.alongEnd + 1e-3; t += beat) { click(t, false, true); this.beatTimes.push(t); }
     this.stopButton();
     say('');
-    if (loopSay.cue && loopSay.cue.until > performance.now()) say(loopSay.cue.text, 'warn');   // LOOP_CUE: the loop's word stays on the stage
+    if (loopSay.cue && loopSay.cue.until > performance.now()) { say(loopSay.cue.text, 'warn'); if (ROUND_SAYS) { const m = $('#msg'); m.classList.toggle('long', m.scrollWidth > m.clientWidth); } }   // LOOP_CUE: the loop's word stays on the stage
     this.dueI = null; this.pLast = null;
     const laneEl = $('#lane'), cin = $('#countIn'), dots = $('#cinDots'), dotEls = [...dots.children], even = evenClock(), main = groups.filter((g) => !g.grace);
     const tick = (frameMs) => {
@@ -4073,7 +4079,7 @@ const practice = {
       lessonTime.chosen = true; lessonTime.round = loopOn() && !(TIME_EXIT && (this.missRun || 0) >= 2); lessonTime(); lessonTime.round = false;
       this.missRun = (this.missRun || 0) + 1;   // TIME_EXIT: a take with nothing heard counts as missed too
       if (loopOn() && TIME_EXIT && this.missRun >= 3) { this.missRun = 0; repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true); }
-      else if (loopOn()) this.start('along', { loopRestart: true });
+      else if (loopOn()) { if (ROUND_SAYS) loopSay('Nothing heard · move closer'); this.start('along', { loopRestart: true }); }
       else say('Nothing heard · move the phone closer', 'warn');
       return;
     }
@@ -4134,7 +4140,7 @@ const practice = {
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
-    const watch = CLEAN_TRUE && clean && !allOk ? noteToWatch(res.items, res.extras) : null;   // CLEAN_TRUE (js/lesson-plan.js)
+    const watch = CLEAN_TRUE && clean && !allOk ? noteToWatch(res.items, res.extras, (m) => (m == null ? null : nameOf(m).ar)) : null;   // CLEAN_TRUE (js/lesson-plan.js)
     const acts = [];
     const joined = joinedAfter(lineNo);
     const nextJoin = typeof lineNo === 'number' && lineNo > 1 && prog.done(lineNo - 1) && !prog.done('join-' + (lineNo - 1))
@@ -4192,9 +4198,9 @@ const practice = {
         if (this.exitCount >= 2) { this.exitCount = 0; this.rescue(reviewA, res, nl, toNext); return; }
         repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true);
       }
-      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`); again(slowerThan(speed), true)(); }
+      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine.replace(/^Heard (.+) · play (.+)$/, '$1, not $2') : ''}`); again(slowerThan(speed), true)(); }
       else if (followed) { again(speed, true)(); }
-      else { if (clean && speed < 1) loopSay(`${watch ? `${watch} ·` : CLEAN_TRUE && !allOk ? 'Good!' : 'Clean!'} Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
+      else { if (clean && speed < 1) loopSay(`${watch ? `${watch.replace(/^Heard (.+) · play (.+)$/, '$1, not $2')} ·` : CLEAN_TRUE && !allOk ? 'Good!' : 'Clean!'} Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean && FIX_FIRST && s.notes < 80 && fixKsA.length) repeat.start(() => drillOn(fixKsA), 2, `Fix it: ${fixNamesA}`);   // L2: the countdown on Fix it
     else if (!clean) repeat.start(again(speed), 2);
   },
@@ -4320,7 +4326,7 @@ function threeChecks(review, tune = null) {
   const unheard = review.timed && sk ? (!names ? `${sk} not heard` : sk <= shown.length ? `${names} not heard` : `${sk} not heard (${names} …)`) : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
     : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : sk > 1 ? ': pluck them clearly' : ': pluck it clearly'),   // L5 (critique 2026-12-12)
-      short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
+      short: ROUND_SAYS && wrong.length ? heardPlay(wrong[0].midi == null ? null : nameOf(wrong[0].midi).ar, wrong[0].n.ar) : ROUND_SAYS && review.unheard && review.unheard[0] ? `${review.unheard[0]} not heard` : `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
 function openReplay(review, blob) {
@@ -4964,7 +4970,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-23.960';
+const BUILD = '2026-12-23.976';
 const SAFE_START = true;   // off: a first screen that throws stops the start again (build 927)
 async function checkUpdate() {
   try {
