@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.981 (Claude, live since 25 December 2026, 12:37)
+## Live now: build 2026-12-23.982 (Claude, live since 25 December 2026, 12:44)
+- Found by a fresh reviewer. Looked at in Listen, Slowly and Taqsim at 390 and 320 px; with six strings nothing changes.
+- `SHOW.FIVE_NECK` (js/notes.js, drawn in js/app.js `neckSVG`). A note that is really played on string 6 still shows it. Not on a real phone.
+- Way back: the restore tag before-982, or its switch off.
+
+## Before that: build 2026-12-23.981 (Claude, live since 25 December 2026, 12:37)
 - Found by a fresh reviewer; build 968 had been measured only in lessons opened by themselves, without the browser's address bar.
 - Measured at 844x390, 667x375, 932x430, 568x320, 844x340 and 667x331, in Listen, Slowly and In time, alone and in Today's lesson: "Next" 16 px under the bar > 3 to 6 px above; low screens: string 1 up to 29 px under > 13 px above. Under 360 px of height the title bar is lower, and the reason and "Next" are left out.
 - `SHOW.SIDE_GUIDED` (js/notes.js, style-lesson.css). Upright phones and iPads: not touched. Not on a real phone.
