@@ -32,7 +32,18 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.972 (Claude, live since 25 December 2026, 08:58)
+## Live now: build 2026-12-23.974 (Claude, live since 25 December 2026, 10:15)
+- `TURN_LIVE` (js/tuner.js). Not on a real phone, no real peg: real plucks whose pitch was moved by the computer.
+- Eight real plucks turned through their note while ringing: "Tighten" stood up to 0.8 s too long, once until the end > at most 0.18 s, never left standing. Two reviewers' sounds with builds 973 to 975 together: "Tighten" to a right or too high string 0 of 567, wrong direction 0, named right 205 and 207 of 244 in two runs (today's app 206 and 207), largest reading error 6 to 7 > 3 to 4 cents.
+- Way back: the restore tag before-974, or its switch off.
+
+## Before that: build 2026-12-23.973 (Claude, live since 25 December 2026, 10:12)
+- Whole oud 1, 2, 3 half steps low, strings named right of 144: 116, 89, 8 > 144, 136, 144; wrong direction 0, 15, 87 > 0, 4, 0. While other strings ring: right 151 > 201 of 216, ticks on a wrong string 49 > 0. Normal oud: questions 5.6 > 0 %. A real low, uneven oud (17 picks): strings 3 and 1 named right 0 > 100 and 99 %, wrong direction 760 readings > 0.
+- Two reviewers' sounds: "Tighten" to a string that is right or too high 8 of 567 plucks > 0; named right 206 > 208 of 244; wrong direction 0; answer after 0.22 s as before. Not better: very soft plucks in noise get an answer 54 times instead of 60 of 61; on an oud where every string is a half step off another way it asks more (22 of 88, before 11); talk flashes a name more often (11 of 30, before 3; never half a second).
+- `TUNE_NEW.PLUCK`, `TUNE_NEW.WHOLE`, `ASK_LESS` (js/tuner.js). Built on 24 December, joined with builds 963 to 965. All off = build 972, look for look. Not on a real phone.
+- Way back: the restore tag before-973, or its switch off.
+
+## Before that: build 2026-12-23.972 (Claude, live since 25 December 2026, 08:58)
 - A line counts as learned as before (clean at 80 %). A round that was not clean opens at its own speed, as before. Tried in the real page: clean at 50 % > "Start · 60%", not clean > "Start · 50%". `SPEED_KEPT` (js/lesson-plan.js `openSpeed`). Not on a real phone.
 - Way back: the restore tag before-972, or its switch off.
 
