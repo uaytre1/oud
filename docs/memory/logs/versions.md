@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 962 | 2026-12-23 | Only talking is no longer turned into a song | OUD_CHECK.TALK | restore/before-962 |
 | 961 | 2026-12-23 | The rhythm of an upload is named only when its strokes prove it | RHYTHM_2 | restore/before-961 |
 | 960 | 2026-12-23 | The x2 mark on the first note in Listen can be read | SHOW.MARK_DARK | restore/before-960 |
 | 959 | 2026-12-23 | Listening to one line of a recording ends before the next line | LINE_EDGE | restore/before-959 |
