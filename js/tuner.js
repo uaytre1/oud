@@ -507,6 +507,14 @@ export const nearlyThere = (settled, newest) => { if (settled >= 0 || newest.len
 // "Tighten" can snap a string, so without a tapped peg it is said only when it is likely: not from SAFE_FAR cents on, and not to a string that was in tune and suddenly reads SAFE_JUMP
 // cents low or more (a peg seldom slips that far, a misread name does). Then "Too low" and "Is this string 6? Tap its peg"; the tap brings the order. OFF (false) = build 988.
 export const SAFE_TIGHTEN = true, SAFE_FAR = 160, SAFE_JUMP = 45;
+/** which strings the card has called "in tune", also without a tick (the two plucks of a pair a few cents apart), and which string was named in the pluck before */
+export class HeardOk {
+  constructor() { this.clear(); }
+  clear() { this.ok = new Set(); this.at = null; this.n = 0; this.before = 0; }
+  see(n, at, ok) { if (this.at !== at) { this.before = this.n; this.at = at; } this.n = n; if (ok) this.ok.add(n); }
+  /** string n was in tune, and another string was plucked since: a big jump now is hardly its peg (the second string of a pair, plucked right after the first, may well be low) */
+  sudden(n, at) { return this.ok.has(n) && (this.at === at ? this.before : this.n) !== n; }
+}
 /** cents: how far the string reads from its note (minus: low), tuned: it had its tick */
 export const notSurely = (cents, tuned) => SAFE_TIGHTEN && (cents < -SAFE_FAR || (!!tuned && cents <= -SAFE_JUMP));
 
@@ -996,7 +1004,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   const tr = new StringTracker(strings()), nt = new NoteTracker();
   let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, an2 = null, buf2 = null, an3 = null, buf3 = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null, backAt = -9e9, backTimer = 0, pend = 0;
   let anyNote = false, ask = null, oct = null, shown = {}, act = null, suggest = null, nextN = null, needleDeg = 0, needleT = null, retTimer = 0, resumeOnShow = false;
-  const wasTuned = new Set(), tunedNow = new Set(), pairs = new Map(), settledBy = new Map();   // course midi -> { plucks: [{ onset, v }] }; string n -> last settled cents
+  const heardOk = new HeardOk(), wasTuned = new Set(), tunedNow = new Set(), pairs = new Map(), settledBy = new Map();   // course midi -> { plucks: [{ onset, v }] }; string n -> last settled cents
   let leadAt = 0, tickAt = 0, refAsk = null, refDeclined = false, startedAt = 0, fifth = null;
   const log = [], LEAD_NEXT = 1.4, wave = () => { an3.getFloatTimeDomainData(buf3); return buf3; };
   const set = (key, elm, prop, val) => { if (shown[key] !== val) { shown[key] = val; elm[prop] = val; } };
@@ -1284,6 +1292,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       let state = phase === 'listen' ? 'listen' : inT ? 'ok' : Math.abs(val) <= IN_TUNE ? 'near' : 'far';
       const names = courseOf(s).map((x) => x.n).join(' or ');
       const r = Math.round(val), up = r < 0;
+      heardOk.see(s.n, tr.onsetT, inT && phase === 'set');
       let word = phase === 'listen' ? 'Listening…' : inT ? '✓ In tune' : up ? (phase === 'set' && v.slow ? 'Slowly' : '↑ Tighten') : '↓ Loosen';   // SLOW_NOW
       let cents = val == null ? '' : Math.abs(r) > 50 && phase !== 'listen' ? `Far too ${up ? 'low' : 'high'} · ${Math.abs(r)} cents` : centsWords(val);
       let hint = '';
@@ -1332,7 +1341,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       ask = null;
       const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? [...lookAlikes(tr.strings, s, val, undefined, v.oct), ...farHigh(tr.strings, s, val, (n) => tunedNow.has(n) || wasTuned.has(n))].filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
       if (T.length) { word = 'Too low'; hint = `If it is string ${T.map((x) => x.n).sort((a, b) => a - b).join(' or ')}, it is too high`; }
-      if (word === '↑ Tighten' && !tr.locked && notSurely(val, tunedNow.has(s.n) || wasTuned.has(s.n))) { word = 'Too low'; hint = `Is this string ${names}? Tap its peg`; }   // SAFE_TIGHTEN
+      if (word === '↑ Tighten' && !tr.locked && notSurely(val, tunedNow.has(s.n) || wasTuned.has(s.n) || heardOk.sudden(s.n, tr.onsetT))) { word = 'Too low'; hint = `Is this string ${names}? Tap its peg`; }   // SAFE_TIGHTEN
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {
         hint = `String ${rn} is in tune · back to the lesson`;
@@ -1463,7 +1472,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
 
   /** The screen opened: listen at once. A session's ticks and pairs last TICK_KEEP_MIN minutes after the last tick. */
   function listen() {
-    if (Date.now() - tickAt > TICK_KEEP_MIN * 60e3) { tunedNow.clear(); wasTuned.clear(); pairs.clear(); settledBy.clear(); suggest = null; refAsk = null; refDeclined = false; fifth = null; tr.mem.forget(); }
+    if (Date.now() - tickAt > TICK_KEEP_MIN * 60e3) { tunedNow.clear(); wasTuned.clear(); heardOk.clear(); pairs.clear(); settledBy.clear(); suggest = null; refAsk = null; refDeclined = false; fifth = null; tr.mem.forget(); }
     want = true; start();
   }
 
