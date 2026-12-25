@@ -96,7 +96,7 @@ const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger 
 const unsureSay = (n) => (n.unsureOf ? `${n.unsureOf} unsure · ` : n.unsure ? 'Unsure · ' : '');
 const whereSay = (n) => (sfOn() ? unsureSay(n) + sfText(n) : where(n));
 const whereHTML = (n, extra = '') => (sfOn() ? `${unsureSay(n) ? `<span class="sf-more">${unsureSay(n)}</span>` : ''}${sfHTML(n, 'sf-big')}${extra ? `<span class="sf-more">${extra}</span>` : ''}` : where(n) + extra);
-setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM); document.documentElement.classList.toggle('mark-dark', SHOW.MARK_DARK);
+setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM); document.documentElement.classList.toggle('mark-dark', SHOW.MARK_DARK); document.documentElement.classList.toggle('side-neck', SHOW.SIDE_NECK);
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
 

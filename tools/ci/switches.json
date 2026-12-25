@@ -219,6 +219,7 @@
  "notes.js SHOW.SF_ALL": true,
  "notes.js SHOW.HINT_ROOM": true,
  "notes.js SHOW.MARK_DARK": true,
+ "notes.js SHOW.SIDE_NECK": true,
  "notes.js SHOW.SF_CLEAN": true,
  "notes.js SHOW.MAQAM_FEW": true,
  "pace.js PATTERNS.walk1.walk": true,
