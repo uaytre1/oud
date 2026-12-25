@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 977 | 2026-12-23 | A string turned far too high no longer hears Tighten | FAR_HIGH | restore/before-977 |
 | 976 | 2026-12-23 | Talk leaves no string's name behind in the tuner | CALM_OLD | restore/before-976 |
 | 975 | 2026-12-23 | Slowly no longer says Clean take over a note a half step off | AGAIN_SURE | restore/before-975 |
 | 974 | 2026-12-23 | The tuner follows the string while you turn the peg | TURN_LIVE | restore/before-974 |
