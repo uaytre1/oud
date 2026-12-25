@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.960
+## 2026-12-25 (Claude): live 2026-12-23.961
+- 961: In an upload, "Rhythm: عربي" is said only when the order of long and short strokes and the soft up stroke fit; else the app describes what it hears ("4 strokes a round") or says nothing.
 - 960: In Listen, before you press Play, the first note is lit cream; its small ×2 mark was cream too and could not be seen. Now it is dark.
 - 959: In an upload, Listen on one line with the real recording stops before the next line's first note and starts after the note before it.
 - 958: When the app moves a whole upload to the right key, the small ornament notes move with it.
