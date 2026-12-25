@@ -13,7 +13,10 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.980
+## 2026-12-25 (Claude): live 2026-12-23.983
+- 983: Nobody told a beginner what S and F mean in a lesson. The first three times a lesson is opened, the line under the note says "String 2 · finger 2"; after that "S2 · F2" as before. No line is added.
+- 982: Whoever answered "5 strings" saw six numbered strings on the neck in every lesson; only the tuner was right. Now the neck has five, and every string keeps its place.
+- 981: Build 968 put all strings above the Stop bar, but not everywhere: in Today's lesson the line "Next" still lay under it, and on low screens string 1 too. Now nothing lies under the bar and nothing has to be scrolled.
 - 980: A reviewer counted 15 words that nobody explains. Now: "Risha = pick" and "Oud scales" on the Practice tiles, "Open = no finger on it" in the tuner before the first pluck, "Held note" instead of "Drone", "Make up a tune" under Taqsim. The scales are called Maqamat on Today as on Practice (one name, not two).
 - 979: With Loop on, a clean round said only "Clean! Faster: 60%". Now "Clean! 7 of 7 · Faster: 60%", or "Good! 6 of 7 · Faster: 60%".
 - 978: For playing near a television, a fan, talk or a second oud: with the switch on, Slowly listens for the strings under the noise. The owner said yes on 25 December. Off, nothing changes.
