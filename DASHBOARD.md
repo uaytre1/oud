@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.969
+## 2026-12-25 (Claude): live 2026-12-23.970
+- 970: In time with Loop on said only "Watch دو", whether the note was wrong or not heard, and nothing at all after a silent round. Now: "Heard ري · play دو", "دو not heard", or "Nothing heard · move closer".
 - 969: On the page of a song without a recording the round play button opened Listen and stayed silent; only a second tap played. Now the first tap plays, and one more tap stops.
 - 968: With the phone turned, strings 1 and 2 lay under the Stop bar in Slowly and In time, and the note asked for in the first lesson is string 1. The neck is now only as large as the room above the bar.
 - 967: In the tuner both help lines ended in "…" on a phone, just before the word "Allow". They now take two lines, and no line begins with an arrow.

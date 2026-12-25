@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.969 (Claude, live since 25 December 2026, 07:06)
+## Live now: build 2026-12-23.970 (Claude, live since 25 December 2026, 07:08)
+- The same words as in Slowly, shown for 3 s as before. `ROUND_SAYS` (js/lesson-plan.js `heardPlay`, `noteToWatch`; js/app.js `finishAlong`, `threeChecks`). Not on a real phone.
+- The reviewer's made players (wrong note, stops half way, silent, all right) on three lines: each gets its own true sentence; before, "Watch X" or nothing. Longest line measured at 390, 320 and 844 px wide: nothing cut.
+- Way back: the restore tag before-970, or its switch off.
+
+## Before that: build 2026-12-23.969 (Claude, live since 25 December 2026, 07:06)
 - Three songs in a browser at 390 px: first sound 0.14 to 0.42 s after the tap (before: none). `SHOW.PLAY_PLAYS` (js/notes.js; `playWhenOpen` in js/app.js). Songs with a recording were right already. Not on a real iPhone, which allows sound only after a tap: the sound is woken in that very tap.
 - Way back: the restore tag before-969, or its switch off.
 
