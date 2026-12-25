@@ -2,6 +2,7 @@
 import { analyze, crepeWeights } from './upload-analyze.js';
 import { NOTES } from './notes.js';
 import { resampleDown } from './resample.js';
+import { RHYTHM_2, readRhythm2 } from './rhythm.js';
 import { hold } from './safe.js';
 
 // The service worker caches the same pitch model used online.
@@ -26,6 +27,8 @@ self.onmessage = async (e) => {
       const now = Date.now();
       if (now - last > 150 || f >= 1) { last = now; self.postMessage({ type: 'progress', f, words }); }
     }, { y16, crepe, neural });
+    /* RHYTHM_2: from the strokes and levels it already has; a fault here must never lose a reading */
+    if (RHYTHM_2.ON && r.strokes) { try { r.rhythm2 = readRhythm2(r.strokes, { notes: r.notes, levels: r.levels }); } catch { r.rhythm2 = null; } }
     if (e.data.checkSpeech && !r.oud?.notOud) {
       try {
         const { speechOnly, speechEvidence } = await import('./speech-check.js');
