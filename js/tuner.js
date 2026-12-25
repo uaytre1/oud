@@ -827,9 +827,9 @@ export class StringTracker {
 
   get view() {
     const c = this.disp;
-    const settled = TUNE_SETTLED && this.sbuf && this.sbuf.length >= SETTLE_N ? median(this.sbuf) : null;
+    const real = TUNE_SETTLED && this.sbuf && this.sbuf.length >= SETTLE_N ? median(this.sbuf) : null;
     // in at IN_TUNE_FINE, out again only past IN_TUNE_FINE + 1 (a string hovering at 3 cents flipped 11 times)
-    const real = settled; settled = this.calm.see(settled, this.lastT, this.onsetT, this.cur ? this.cur.n : 0);   // CALM_DIP
+    const settled = this.calm.see(real, this.lastT, this.onsetT, this.cur ? this.cur.n : 0);   // CALM_DIP
     this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn && settled === real ? 1 : 0);
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n && (!LOW5_ASK || this.lastSet.midi === this.cur.midi) ? this.lastSet.v : null;   /* LOW5_ASK: cents to another goal are no reading */
