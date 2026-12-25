@@ -61,7 +61,7 @@ export const TUNE_PAIR_BEAT = true, BEAT_PROM = 8.5, BEAT_MIN_C = 13, BEAT_MAX_C
 // WHOLE (needs PLUCK): the pitches heard so far say which string a sound is on an oud that lies low as a whole; a command only when the direction is sure.
 // LEAD: "Guide me string by string" goes on to the next string by itself after a tick.
 // To try them on a page: localStorage 'oudcoach.tune' = 'PLUCK,WHOLE,LEAD', then reload.
-export const TUNE_NEW = { PLUCK: true, WHOLE: false, LEAD: false };
+export const TUNE_NEW = { PLUCK: true, WHOLE: true, LEAD: false };
 try { const w = (localStorage.getItem('oudcoach.tune') || '').split(','); for (const k in TUNE_NEW) if (w.includes(k)) TUNE_NEW[k] = true; } catch (_) { /* no storage (Node, private mode) */ }
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
@@ -458,6 +458,10 @@ export const CALM_NAME = true, NAME_WAIT = 0.35;
 // HELP_WHOLE (25 December 2026, a fresh reviewer): when the microphone is blocked, both help lines ended in "…" on a phone, just before the word
 // "Allow". They now take two lines (style-tuner.css, data-help). OFF (false) = build 966.
 export const HELP_WHOLE = true;
+// ASK_LESS (25 December 2026, the second fresh reviewer): string 4 only 20 cents low was asked about at every pluck ("Which string is it? Tap its peg"), with both
+// hands on the oud. Under ASK_FROM cents there is no question any more, and no order either: "Too low", the cents, and the hint "If it is string 5, it is too
+// high". From there on the question stays. OFF (false) = as before.
+export const ASK_LESS = true, ASK_FROM = 50;
 const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
@@ -1259,6 +1263,9 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (TUNE_NEW.WHOLE && !tr.locked && v.credit && !refAsk && state !== 'check' && phase === 'set') for (const x of tr.mem.against(s.n, val)) if (!R.some((r) => r.n === x.n)) R.push(byN(x.n) || x);
       if (R.length && v.late) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: '', hear: hearOf(L || s) }; }   // not settled in this pluck yet, or the same pluck fading under a new name: no command and no question
       if (R.length && R.some((x) => x.n === suggest) && (!TUNE_NEW.WHOLE || !tr.mem.now || (tr.mem.p[suggest] || 0) > WHOLE_OTHER)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
+      if (R.length && ASK_LESS && Math.abs(val) < ASK_FROM) {
+        const up_ = val < 0; ask = null; word = up_ ? 'Too low' : 'Too high'; hint = `If it is string ${R.map((x) => x.n).sort((a, b) => a - b).join(' or ')}, it is too ${up_ ? 'high' : 'low'}`; R.length = 0;
+      }
       if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b), at: tr.onsetT }; return askView(); }
       if (TUNE_NEW.WHOLE && ask && ask.at === tr.onsetT && ask.guess === s.n && !tr.locked && !refAsk && word === '↑ Tighten') return askView();   /* asked once in this pluck: the question stays, also when the pitch trembles round a limit */
       ask = null;
@@ -1269,7 +1276,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
         hint = `String ${rn} is in tune · back to the lesson`;
         if (!retTimer) retTimer = setTimeout(() => { retTimer = 0; const r2 = back && back(); if (r2 && tunedNow.has(r2.n || tr.locked)) r2.fn(); }, 2000);
       }
-      if (v.mode === 'hold') hint = `Last reading${hint ? ' · ' + hint : ''}`;
+      if (v.mode === 'hold' && !/^If it is/.test(hint)) hint = `Last reading${hint ? ' · ' + hint : ''}`;   // the "If it is string 5" line is long enough alone
       return { state, held: v.mode === 'hold', val, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), word, cents, hint, hear: hearOf(L || s) };
     }
     if (ask && v.mode === 'wait' && !L) return askView();   // the question stays until a tap or the next pluck
