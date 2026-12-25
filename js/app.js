@@ -98,7 +98,8 @@ const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger 
 // SF_ALL (js/notes.js): the place of the note in play, big: "S2 · F1" (the words when it is off). whereSay: the same inside a sentence
 const unsureSay = (n) => (n.unsureOf ? `${n.unsureOf} unsure · ` : n.unsure ? 'Unsure · ' : '');
 const whereSay = (n) => (sfOn() ? unsureSay(n) + sfText(n) : where(n));
-const whereHTML = (n, extra = '') => (sfOn() ? `${unsureSay(n) ? `<span class="sf-more">${unsureSay(n)}</span>` : ''}${sfHTML(n, 'sf-big')}${extra ? `<span class="sf-more">${extra}</span>` : ''}` : where(n) + extra);
+let sfLong = false;   // SF_WORDS
+const whereHTML = (n, extra = '') => (sfOn() && !(sfLong && n.string) ? `${unsureSay(n) ? `<span class="sf-more">${unsureSay(n)}</span>` : ''}${sfHTML(n, 'sf-big')}${extra ? `<span class="sf-more">${extra}</span>` : ''}` : where(n) + extra);
 setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM); document.documentElement.classList.toggle('mark-dark', SHOW.MARK_DARK); document.documentElement.classList.toggle('side-neck', SHOW.SIDE_NECK); document.documentElement.classList.toggle('side-guided', SHOW.SIDE_GUIDED);
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -2005,7 +2006,7 @@ function renderLesson() {
   $('#stepHint').textContent = guided?.reason || (joinedAfter(lineNo) ? 'Keep playing through the line change.' : sing ? 'Sing each note name out loud as you pluck it.' : STEP_HINT[step]);
   $('#stepHint').hidden = !guided && !joinedAfter(lineNo) && !sing && seen >= 3;
   store.set('hint.' + step, seen + 1);
-  { const kn = store.get('sfKey', 0), on = sfOn() && (step === 'listen' || step === 'slow') && !earOn() && kn < 3; $('#sfKey').hidden = !on; if (on) store.set('sfKey', kn + 1); }   // SF_ALL: what S and F mean, the first three times
+  { const kn = store.get('sfKey', 0), on = sfOn() && (step === 'listen' || step === 'slow') && !earOn() && kn < 3; $('#sfKey').hidden = !on; sfLong = SHOW.SF_WORDS && on; if (on) store.set('sfKey', kn + 1); }   // SF_ALL: what S and F mean, the first three times
   $('#lesson').dataset.step = step;
   tuneWatch.hide();
   $('#lessonOptions').open = false;
