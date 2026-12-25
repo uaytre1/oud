@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 985 | 2026-12-23 | The first pluck, far off, names both strings it can be | FIRST_BOTH | restore/before-985 |
 | 984 | 2026-12-23 | A string in tune no longer flashes Tighten while it rings | CALM_DIP | restore/before-984 |
 | 983 | 2026-12-23 | S2 F2 is written out the first three times | SF_WORDS | restore/before-983 |
 | 982 | 2026-12-23 | Who has a 5-string oud sees a neck with 5 strings | FIVE_NECK | restore/before-982 |
