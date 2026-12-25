@@ -472,7 +472,7 @@ const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the w
 // FAR_HIGH (25 December 2026, a third fresh reviewer): the other strings had their tick, one was 330 to 400 cents too high: it sounded like its neighbour, low, and heard
 // "Tighten" under that name. A string with its tick that suddenly reads FAR_FROM cents low is hardly that string when one below it without a tick would sound the
 // same by being up to FAR_MAX too high: "Too low" and the hint, no order. The usual tuning (the named string has no tick yet) is not touched. OFF (false) = build 976.
-export const FAR_HIGH = true, FAR_MAX = 450, FAR_FROM = 80;
+export const FAR_HIGH = true, FAR_MAX = 460, FAR_FROM = 45;
 /** strings without a tick that would sound like string s (which has one), `cents` low, by being more than LIKE_MAX and at most FAR_MAX too high */
 export const farHigh = (strings, s, cents, ticked = () => false) => (FAR_HIGH && cents <= -FAR_FROM && ticked(s.n) ? strings.filter((x) => x.midi < s.midi && !ticked(x.n) && (s.midi - x.midi) * 100 + cents > LIKE_MAX && (s.midi - x.midi) * 100 + cents <= FAR_MAX) : []);
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
