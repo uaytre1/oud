@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 961 | 2026-12-23 | The rhythm of an upload is named only when its strokes prove it | RHYTHM_2 | restore/before-961 |
 | 960 | 2026-12-23 | The x2 mark on the first note in Listen can be read | SHOW.MARK_DARK | restore/before-960 |
 | 959 | 2026-12-23 | Listening to one line of a recording ends before the next line | LINE_EDGE | restore/before-959 |
 | 958 | 2026-12-23 | An ornament moves with its note when the key moves | KEY_WITNESS.ORN_MIDI | restore/before-958 |

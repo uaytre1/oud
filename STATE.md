@@ -32,7 +32,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.960 (Claude, live since 25 December 2026, 02:47)
+## Live now: build 2026-12-23.961 (Claude, live since 25 December 2026, 04:20)
+- Before, a count of strokes was enough: on 1,152 made pieces of another rhythm or none it named one, sure and wrong, 440 times; now 0 of 792. The 42 labelled recordings: wrong and sure 2 -> 0, right 2 and 2. Eighteen lesson passages of a teacher who says the rhythm: 5 of 9 plain ones named (before 1 on the same strokes), wrong names 0.
+- مقسوم is not named any more: only one real recording of it. A round with عربي's own gaps and loudness by chance is still called عربي (7 of 33 made ones).
+- `RHYTHM_2` (js/rhythm.js, worked out in js/upload-worker.js, words in js/app.js). Only newly read or updated uploads. Off: the old words. Not on a real phone.
+- Way back: the restore tag before-961, or its switch off.
+
+## Before that: build 2026-12-23.960 (Claude, live since 25 December 2026, 02:47)
 - Contrast of the mark against its ground 1.1 -> 16.3. In the song tried (45 lines) 17 lines begin with such a note. Nothing else on the screen changes.
 - `SHOW.MARK_DARK` (js/notes.js; class `mark-dark` set in js/app.js; rule in style-study.css). Off = as before, tried both ways at 390 px in a browser. Not on a real phone.
 - Way back: the restore tag before-960, or its switch off.
