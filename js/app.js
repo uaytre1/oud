@@ -3399,7 +3399,7 @@ function coachDot(f) {
 function loopSay(text) {
   if (curScreen !== 'lesson') { toast(text, 3000); return; }
   const c = loopSay.cue = { text, until: performance.now() + 3000 };
-  say(text, 'warn'); clearTimeout(loopSay.t);
+  say(text, 'warn'); clearTimeout(loopSay.t); if (ROUND_SAYS) { const m = $('#msg'); m.classList.toggle('long', m.scrollWidth > m.clientWidth); }
   loopSay.t = setTimeout(() => { if (loopSay.cue === c && $('#msg').textContent === text) say(''); }, 3000);
 }
 function songBeat(notes) {
@@ -3985,7 +3985,7 @@ const practice = {
     if (beatOn() && speed < BEAT_BELOW) for (let t = this.alongStart; t <= this.alongEnd + 1e-3; t += beat) { click(t, false, true); this.beatTimes.push(t); }
     this.stopButton();
     say('');
-    if (loopSay.cue && loopSay.cue.until > performance.now()) say(loopSay.cue.text, 'warn');   // LOOP_CUE: the loop's word stays on the stage
+    if (loopSay.cue && loopSay.cue.until > performance.now()) { say(loopSay.cue.text, 'warn'); if (ROUND_SAYS) { const m = $('#msg'); m.classList.toggle('long', m.scrollWidth > m.clientWidth); } }   // LOOP_CUE: the loop's word stays on the stage
     this.dueI = null; this.pLast = null;
     const laneEl = $('#lane'), cin = $('#countIn'), dots = $('#cinDots'), dotEls = [...dots.children], even = evenClock(), main = groups.filter((g) => !g.grace);
     const tick = (frameMs) => {
@@ -4196,9 +4196,9 @@ const practice = {
         if (this.exitCount >= 2) { this.exitCount = 0; this.rescue(reviewA, res, nl, toNext); return; }
         repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true);
       }
-      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`); again(slowerThan(speed), true)(); }
+      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine.replace(/^Heard (.+) · play (.+)$/, '$1, not $2') : ''}`); again(slowerThan(speed), true)(); }
       else if (followed) { again(speed, true)(); }
-      else { if (clean && speed < 1) loopSay(`${watch ? `${watch} ·` : CLEAN_TRUE && !allOk ? 'Good!' : 'Clean!'} Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
+      else { if (clean && speed < 1) loopSay(`${watch ? `${watch.replace(/^Heard (.+) · play (.+)$/, '$1, not $2')} ·` : CLEAN_TRUE && !allOk ? 'Good!' : 'Clean!'} Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean && FIX_FIRST && s.notes < 80 && fixKsA.length) repeat.start(() => drillOn(fixKsA), 2, `Fix it: ${fixNamesA}`);   // L2: the countdown on Fix it
     else if (!clean) repeat.start(again(speed), 2);
   },
