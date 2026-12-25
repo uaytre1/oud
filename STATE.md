@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.976 (Claude, live since 25 December 2026, 10:19)
+## Live now: build 2026-12-23.977 (Claude, live since 25 December 2026, 11:05)
+- Found by a third reviewer; made again: "Tighten" at 330, 350, 380, 400 cents too high 6 of 6 plucks each > 0. The usual tuning, string after string, 150, 90 and 40 cents low: every word as in build 976. The first reviewer's sounds: "Tighten" to a right or too high string 0 of 375, wrong direction 0, named right 205.
+- `FAR_HIGH` (js/tuner.js): only when the string named was in tune before and suddenly reads far low. A first form that looked at the wrong string failed and was not published. Not on a real phone.
+- Way back: the restore tag before-977, or its switch off.
+
+## Before that: build 2026-12-23.976 (Claude, live since 25 December 2026, 10:19)
 - `CALM_OLD` (js/tuner.js): an earlier reading stands in only for a sound within 40 cents of it. Changed test, old copy: `tools/old-tests/2026-12-25-976-calm-name.test.mjs.txt`. Not on a real phone.
 - The first reviewer's sounds: a name in talk 11 to 21 > 3 of 30 sentences, all noises 5 of 90, none for half a second; very soft plucks in noise answered 61 of 61 (53 to 55 with 973). "Tighten" to a right or too high string 0 of 567, wrong direction 0, named right 205 of 244.
 - Way back: the restore tag before-976, or its switch off.
