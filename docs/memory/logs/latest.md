@@ -131,6 +131,7 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 - The night of 24 to 25 December was reviewed: 28 builds, careful and honestly recorded, but mostly repairs one rarely meets; the upload notes and the look of the screens did not move, and about 2 h 40 of 9 h 15 were spent waiting for the usage limit.
 - `docs/memory/core/code-words.md`, NIGHT SHIFT: at most 3 yes or no questions in the good-night reply; first goal is one thing the owner asked for most and will see or hear; no area more than a third of the builds; a critic and one refined busy screen every night; long Mac-only tests before a usage pause; the report begins with what is noticed and what did not move.
 - The section is shorter than before (2,373 characters): agents were shown only the first 2,600 of each word, so its last steps were cut off. New test `tools/ci/unit/words-fit.test.mjs` guards that for every word.
+- Added 16:10 after the owner read the review ("I was imagining very big updates and very nice stuff"): every night has one big thing, half of the night, built whole behind a switch that is off when it is a new look, and shown in the morning.
 - Not tried in a real night yet. Next: the lead uses it at the next "I am going to sleep".
 
 ### 2026-12-25 (15:48) [claude] Build 2026-12-23.987 is LIVE: Slowly no longer ticks a quick note that it did not hear
