@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.962
+## 2026-12-25 (Claude): live 2026-12-23.963
+- 963: Four ways were left in which a string that is right or already too high heard "Tighten"; following that can snap it. They are gone.
 - 962: When an upload holds only a talking voice, the app says that it does not sound like solo oud. Before, it said "Your song is ready" with 60 to 90 notes.
 - 961: In an upload, "Rhythm: عربي" is said only when the order of long and short strokes and the soft up stroke fit; else the app describes what it hears ("4 strokes a round") or says nothing.
 - 960: In Listen, before you press Play, the first note is lit cream; its small ×2 mark was cream too and could not be seen. Now it is dark.
