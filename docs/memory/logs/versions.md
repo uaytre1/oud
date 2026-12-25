@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 966 | 2026-12-23 | The first lesson no longer accepts the low fa as do | OWN_LOW | restore/before-966 |
 | 965 | 2026-12-23 | Talk and knocks no longer show a string's name in the tuner | CALM_NAME | restore/before-965 |
 | 964 | 2026-12-23 | The tuner asks before Loosen when the sound fits two strings | LOOSEN_SURE | restore/before-964 |
 | 963 | 2026-12-23 | The tuner never says Tighten to a string that may be right or too high | TIGHTEN_SURE | restore/before-963 |
