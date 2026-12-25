@@ -1,17 +1,29 @@
 {
- "updated": "2026-12-25T11:10:54+03:00",
- "build": "2026-12-23.978",
- "headline": "30 builds live since midnight, 949 to 978",
- "sub": "The tuner gives no order when a sound fits two strings. In time remembers your speed. New in Settings: Noisy room, off at first.",
+ "updated": "2026-12-25T13:20:19+03:00",
+ "build": "2026-12-23.985",
+ "headline": "37 builds live since midnight, 949 to 985",
+ "sub": "The tuner no longer flashes Tighten on a ringing string that is right. Lessons fit on a phone on its side, and a 5-string oud gets a neck with 5 strings.",
  "needs_you": [],
  "now": [
   {
    "who": "Claude, the lead",
    "state": "working",
-   "what": "Testing uploads on ten lessons whose notes the teacher wrote down, to find why notes go wrong."
+   "what": "A new reviewer measures the lessons again."
   }
  ],
  "changed": [
+  {
+   "t": "13:20",
+   "at": "2026-12-25T13:20:19+03:00",
+   "title": "Tuner (984, 985)",
+   "note": "Tighten on a right string 9 times to 1 of 1,334 plucks, for 0.03 seconds. A first string that is far off gets no wrong name: the card says which two strings it can be."
+  },
+  {
+   "t": "13:20",
+   "at": "2026-12-25T13:20:19+03:00",
+   "title": "Lessons (979 to 983)",
+   "note": "In time says how many notes were right. Special words have a meaning. Nothing lies under the Stop button on a turned phone. S2 F2 is written out the first three times."
+  },
   {
    "t": "11:10",
    "at": "2026-12-25T11:10:54+03:00",
@@ -47,32 +59,20 @@
    "at": "2026-12-25T07:12:44+03:00",
    "title": "Uploads (954 to 962)",
    "note": "Corrections and learned lines stay after an update. ×2 and ×3 stand on the right notes. A rhythm is named only when the strokes prove it. Only talking is no longer turned into a song."
-  },
-  {
-   "t": "07:37",
-   "at": "2026-12-19T07:37:42+03:00",
-   "title": "Build 915 live",
-   "note": "Tremolos under a drum or voice kept (hidden test 2 to 14 of 38); Check tuning in Record my oud works; clearer mic messages; five small fixes."
-  },
-  {
-   "t": "07:37",
-   "at": "2026-12-19T07:37:42+03:00",
-   "title": "Build 914 live",
-   "note": "A tremolo pitch bug after key moves fixed; missed fast strokes added with no new wrong notes; 5 to 10 % faster; long uploads no longer freeze."
   }
  ],
  "next": [
   {
-   "title": "Uploads: find why notes go wrong",
-   "note": "Measured on the ten new lessons first, then one mend at a time."
+   "title": "Lessons, measured again",
+   "note": "Then the worst fault that is found."
   },
   {
-   "title": "Very soft plucks in the tuner",
-   "note": "Found by the reviewer: only 20 of 110 were answered."
+   "title": "Uploads: notes inside quick turns",
+   "note": "About 4 in 100 notes are missed there; five earlier tries failed."
   },
   {
-   "title": "First use, measured again",
-   "note": "A new reviewer who is told nothing."
+   "title": "Tuner: a very low string with weak bass",
+   "note": "One of three recordings of it was read as string 2."
   }
  ],
  "numbers": [
@@ -84,10 +84,10 @@
    "pct": 83
   },
   {
-   "label": "Tuner, scored by a stranger (build 976)",
+   "label": "Tuner, scored by a stranger (build 978)",
    "now": "4.0",
    "unit": "of 10",
-   "was": "4.0 before; a wrong Tighten held the score down, that case is mended in 977, not scored again yet",
+   "was": "any wrong Tighten holds it at 4; mended in 984, not scored again yet",
    "pct": 40
   },
   {
@@ -98,11 +98,11 @@
    "pct": 64
   },
   {
-   "label": "First use, scored by a stranger (build 960)",
-   "now": "5.9",
+   "label": "First use, scored by a stranger (build 978)",
+   "now": "7.0",
    "unit": "of 10",
-   "was": "before tonight's mends; measured again next",
-   "pct": 59
+   "was": "5.9 (build 960)",
+   "pct": 70
   },
   {
    "label": "Screens, scored by strangers (build 951)",
