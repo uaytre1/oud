@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.982 (Claude, live since 25 December 2026, 12:44)
+## Live now: build 2026-12-23.983 (Claude, live since 25 December 2026, 12:49)
+- Found by two fresh reviewers. Looked at in Listen and Slowly at 390 and 320 px, five and six strings: nothing cut. Who has already opened three lessons sees no change.
+- `SHOW.SF_WORDS` (js/notes.js, `whereHTML` in js/app.js). Not on a real phone.
+- Way back: the restore tag before-983, or its switch off.
+
+## Before that: build 2026-12-23.982 (Claude, live since 25 December 2026, 12:44)
 - Found by a fresh reviewer. Looked at in Listen, Slowly and Taqsim at 390 and 320 px; with six strings nothing changes.
 - `SHOW.FIVE_NECK` (js/notes.js, drawn in js/app.js `neckSVG`). A note that is really played on string 6 still shows it. Not on a real phone.
 - Way back: the restore tag before-982, or its switch off.
