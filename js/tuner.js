@@ -61,7 +61,7 @@ export const TUNE_PAIR_BEAT = true, BEAT_PROM = 8.5, BEAT_MIN_C = 13, BEAT_MAX_C
 // WHOLE (needs PLUCK): the pitches heard so far say which string a sound is on an oud that lies low as a whole; a command only when the direction is sure.
 // LEAD: "Guide me string by string" goes on to the next string by itself after a tick.
 // To try them on a page: localStorage 'oudcoach.tune' = 'PLUCK,WHOLE,LEAD', then reload.
-export const TUNE_NEW = { PLUCK: false, WHOLE: false, LEAD: false };
+export const TUNE_NEW = { PLUCK: true, WHOLE: false, LEAD: false };
 try { const w = (localStorage.getItem('oudcoach.tune') || '').split(','); for (const k in TUNE_NEW) if (w.includes(k)) TUNE_NEW[k] = true; } catch (_) { /* no storage (Node, private mode) */ }
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
@@ -1262,7 +1262,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b), at: tr.onsetT }; return askView(); }
       if (TUNE_NEW.WHOLE && ask && ask.at === tr.onsetT && ask.guess === s.n && !tr.locked && !refAsk && word === '↑ Tighten') return askView();   /* asked once in this pluck: the question stays, also when the pitch trembles round a limit */
       ask = null;
-      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, TUNE_NEW.WHOLE && tr.mem.now ? not : undefined, v.oct).filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
+      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, undefined, v.oct).filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
       if (T.length) { word = 'Too low'; hint = `If it is string ${T.map((x) => x.n).sort((a, b) => a - b).join(' or ')}, it is too high`; }
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {

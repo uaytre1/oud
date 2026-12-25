@@ -331,7 +331,7 @@
  "trem-period.js TREM_PERIOD.NAME": true,
  "trem-true.js TREM_TRUE.ON": true,
  "trem-true.js TREM_TRIM.ON": true,
- "tuner.js TUNE_NEW.PLUCK": false,
+ "tuner.js TUNE_NEW.PLUCK": true,
  "tuner.js TUNE_NEW.WHOLE": false,
  "tuner.js TUNE_NEW.LEAD": false,
  "tuner.js TUNE_PAIRS": true,
