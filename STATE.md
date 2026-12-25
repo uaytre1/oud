@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.965 (Claude, live since 25 December 2026, 06:57)
+## Live now: build 2026-12-23.966 (Claude, live since 25 December 2026, 07:00)
+- In songs nothing changes: in 54 real takes 12 of 237 right ticks came from such a reading, and one of them was loud and a rightly played note (a first form of this mend would have refused it: found by playing the takes before and after). The takes are now the same, tick for tick.
+- `OWN_LOW` (js/analyze.js, asked in js/app.js `waitNote`). The same note an octave lower (string 5 صول for string 2) still counts. Not on a real phone.
+- Way back: the restore tag before-966, or its switch off.
+
+## Before that: build 2026-12-23.965 (Claude, live since 25 December 2026, 06:57)
 - A string that is too weak to settle still gets its name after 0.35 s, a tapped string keeps it always. `CALM_NAME` (js/tuner.js). Not on a real phone.
 - 90 made sounds (talk, claps, taps): a string's name shown 51 -> 16 times, for half a second or longer 23 -> 0. The 244 plucks: named right 206 (204 before), answer after 0.22 s as before; one very soft pluck in noise is no longer shown.
 - Way back: the restore tag before-965, or its switch off.
