@@ -36,6 +36,23 @@ export const TUNE_PAIRS = true, PAIR_GAP = 3;
 // 0-100 ms, but the verdict waited about 0.4 s after every pluck): the settled reading starts 0.12 s after the pick and needs
 // 6 readings, so the verdict comes after about 0.2 s; the 3-cent green and the pair check are unchanged. OFF: false.
 export const TUNE_QUICK = true;
+// CALM_DIP (25 December 2026, a fourth fresh reviewer: 15 of 2,254 plucks that were in tune flashed "Tighten" for 0.03 to 0.4 s, for 4 to 9 cents): a ringing string's pitch dips a little by
+// itself. Within one pluck, a string that was in tune stays in tune while the dip is under DIP_MAX cents and shorter than DIP_S; a peg that is turned goes further or stays. OFF (false) = build 983.
+export const CALM_DIP = true, DIP_MAX = 10, DIP_S = 0.6;
+export class Calm {
+  constructor() { this.at = null; this.ok = null; this.out = null; }
+  /** settled: the settled reading in cents (null: none), t: now, at: when this pluck began, n: the string. Gives the reading to show */
+  see(settled, t, at, n) {
+    if (!CALM_DIP) return settled;
+    if (this.at !== at || this.n !== n) { this.at = at; this.n = n; this.ok = null; this.out = null; }
+    if (settled == null) return settled;
+    if (Math.abs(settled) <= IN_TUNE_FINE) { this.ok = settled; this.out = null; return settled; }
+    if (this.ok == null || Math.abs(settled) >= DIP_MAX) { this.ok = null; this.out = null; return settled; }
+    if (this.out == null) this.out = t;
+    if (t - this.out < DIP_S) return this.ok;
+    this.ok = null; return settled;
+  }
+}
 export const TUNE_SETTLED = true, IN_TUNE_FINE = 3, TICK_LOSE = 5, SETTLE_SKIP = TUNE_QUICK ? 0.12 : 0.25, SETTLE_N = TUNE_QUICK ? 6 : 12;
 // TUNE_HALF_CHECK (2026-12-20, real user video at A = 392 Hz): YIN's k=2 (half-frequency) rescue helps a phone mic hear
 // low strings (F2 87 Hz, G2 98 Hz), but without an odd-harmonic check it mistook a 200-cent-flat String 2 (F3 174.5 Hz)
@@ -486,7 +503,7 @@ export const CALM_OLD = true, OLD_NEAR = 40;
 export const nameless = (v) => CALM_NAME && !v.locked && !!v.string && v.settled == null && (v.prev == null || (CALM_OLD && (v.cents == null || Math.abs(v.cents - v.prev) > OLD_NEAR))) && !v.stale && (v.mode === 'hold' || (v.mode === 'live' && v.age < NAME_WAIT));
 /** Turns frames into a steady reading: which string, how many cents, live / held / waiting. */
 export class StringTracker {
-  constructor(strings = []) { this.strings = strings; this.locked = null; this.mem = new OudMemory(strings); this.reset(); }
+  constructor(strings = []) { this.strings = strings; this.locked = null; this.mem = new OudMemory(strings); this.calm = new Calm(); this.reset(); }
   reset() {
     Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, lastGood: -1e9, mode: 'wait', heard: null,
       floor: null, lv: [], onsetT: -1e9, peakDb: -120, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null, trust: false, told: false, said: null, now: [],
@@ -812,7 +829,8 @@ export class StringTracker {
     const c = this.disp;
     const settled = TUNE_SETTLED && this.sbuf && this.sbuf.length >= SETTLE_N ? median(this.sbuf) : null;
     // in at IN_TUNE_FINE, out again only past IN_TUNE_FINE + 1 (a string hovering at 3 cents flipped 11 times)
-    this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn ? 1 : 0);
+    const real = settled; settled = this.calm.see(settled, this.lastT, this.onsetT, this.cur ? this.cur.n : 0);   // CALM_DIP
+    this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn && settled === real ? 1 : 0);
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n && (!LOW5_ASK || this.lastSet.midi === this.cur.midi) ? this.lastSet.v : null;   /* LOW5_ASK: cents to another goal are no reading */
     const m = OLD_WORD && prev != null && this.now.length >= OLD_WORD_N ? median(this.now) : null, stale = m != null && zone(m) !== zone(prev) && Math.abs(m - prev) > TICK_LOSE;
