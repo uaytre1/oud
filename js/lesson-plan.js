@@ -88,6 +88,12 @@ export const openSpeed = (best, faster) => (!best ? 0.5 : best.pass || (SPEED_KE
 // ROUND_SAYS (25 December 2026, a fresh reviewer): after an In time round the loop said only "Watch دو", for a wrong note and for one not heard alike, and
 // after a silent round nothing. Now "Heard ري · play دو" (the words of Slowly), "دو not heard", "Nothing heard · move closer". OFF (false) = build 969.
 export const ROUND_SAYS = true;
+// PASS_SEEN (25 December 2026, two fresh reviewers): Slowly goes on when a quick note was not heard and the next one was, but it gave the quick one a tick and said "Clean take,
+// All 5 notes right", also when another note was played there. The lesson still goes on and the run still counts; the card has no tick and the result says "دو not heard".
+// OFF (false) = build 986.
+export const PASS_SEEN = true;
+/** the words of a run without mistakes in which quick notes were passed over. names: those notes; right, of, unit: the count */
+export const passWords = (names, right, of, unit) => ({ head: `${right} of ${of} ${unit} heard`, sub: `${[...new Set(names)].join(' · ')} not heard · ${names.length > 1 ? 'they are' : 'it is'} quick` });
 // BEAT_SOFT (25 December 2026, a fresh reviewer: a softly plucked note that lay exactly on the beat was "not heard" in 10 of 11 rounds): In time left out every weak
 // note near a tick, because the tick from the phone's speaker can wake a string that rings. A tick cannot make a tone that was not there: a weak note that was
 // plucked, and whose tone (or its octave or twelfth) did not sound in the last BEAT_RING s, counts. OFF (false) = build 985.

@@ -30,7 +30,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, softOnBeat, roundLine, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, PASS_SEEN, passWords, softOnBeat, roundLine, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
@@ -3442,7 +3442,7 @@ const practice = {
     this.active = true; this.played = []; this.heardAll = []; this.waitMistakes = []; this.ignoreUntil = 0;
     if (listener.stream !== previousStream) resetMicLabel();
     if (listener.stream !== previousStream || mode !== 'wait') this.lastOk = null;
-    this.lastBad = null; this.fastPassed = 0;
+    this.lastBad = null; this.fastPassed = 0; this.passKs = new Set();
     this.startedAt = Date.now(); this.audioT0 = listener.now();
     this.recorder = new Recorder(listener.stream); this.recorder.start();
     $('#mic').classList.remove('idle'); $('#lesson').classList.add('practising');
@@ -3603,7 +3603,7 @@ const practice = {
       };
       this.stuckT = setTimeout(fire, STUCK_S * 1000);
     }
-    this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? (this.grades && this.grades.get(k) && this.grades.get(k) !== 'right' ? 'ok close' : 'ok') : k === this.wi ? 'now' : null));
+    this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? this.passKs && this.passKs.has(k) ? null : (this.grades && this.grades.get(k) && this.grades.get(k) !== 'right' ? 'ok close' : 'ok') : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4),
       TREM_RATE && isTremG(n) ? ` · ×${tremNeed(n)} رش` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · ${needPicks(n)} plucks` : ` · ${this.left} more`) : '');
@@ -3693,7 +3693,7 @@ const practice = {
         const ahead = this.list[this.wi + k];
         if (!ahead || !fast(this.wi + k - 1)) break;
         if (passFits(p.midi, ahead)) {   // PASS_SURE
-          for (let j = 0; j < k; j++) { this.fastPassed = (this.fastPassed || 0) + 1; this.left = 1; this.advance(); }
+          for (let j = 0; j < k; j++) { this.fastPassed = (this.fastPassed || 0) + 1; if (PASS_SEEN) this.passKs.add(this.wi); this.left = 1; this.advance(); }
           return this.waitNote(p);
         }
       }
@@ -3870,20 +3870,21 @@ const practice = {
     const counts = [`${right} of ${of} ${unit} right`, closeKs.size ? nw(closeKs.size, 'close') : '', farKs.size ? nw(farKs.size, 'off') : '', badKs.size ? nw(badKs.size, skipped ? 'wrong or skipped' : 'wrong') : ''].filter(Boolean).join(' · ');
     const worstOff = offs.slice().sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
     const clean = !skipped && !fixN && !untuned;
+    const passed_ = clean ? [...this.passKs || []].sort((a, b) => a - b) : [], heardN = right - units(passed_), PW = passed_.length ? passWords(passed_.map((k) => this.list[k].ar), heardN, of, unit) : null;   // PASS_SEEN
     showResult({
       // ONE_LINE_CARD (review 2026-12-13 U8: "10/10 · Clean take · No mistakes! · All 10 picks right · Clean! Once more to
       // pass" said clean four ways; a flat oud showed "0/10", "Almost there" and "All 10 picks found" on one card): one
       // headline and one fact; a clean take's headline is the count (the ring and "Clean take" say the rest); the pass rule
       // says how many runs are left; an untuned take has no ring (nothing was wrong: the oud was)
       stars, head: skipped ? `${skipped} skipped` : untuned ? (rv.whole ? `Your whole oud is ${rv.whole}` : `Tune ${tune ? `string ${tune.string}` : 'your oud'} first`)
-        : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : `All ${of} ${unit} right`,
+        : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : PW ? PW.head : `All ${of} ${unit} right`,
       sub: untuned ? `${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}`
-        : HONEST_CARD ? (skipped || fixN ? counts : '')
+        : HONEST_CARD ? (skipped || fixN ? counts : PW ? PW.sub : '')
           : skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}` : '',
       tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? '' : errs ? first.fix.replace(/^✗ /, '')
         : fixN && worstOff ? (rv.whole ? '' : worstOff.tip) : currentGuideItem() ? '' : passed ? 'Now try it in time.' : PASS_HOLDS && (runOk || passed) ? '' : 'Once more to pass.', take, review: { ...rv, skipped },
-      tune, count: untuned ? false : { right, of, unit, warn: false }, mood: untuned ? 'Out of tune' : null, drill: !FIX_FIRST,
-      beads: this.list.map((g, k) => ({ ar: g.ar + sfHTML(g), st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
+      tune, count: untuned ? false : { right: PW ? heardN : right, of, unit, warn: false }, mood: untuned ? 'Out of tune' : PW ? 'Good take' : null, drill: !FIX_FIRST,
+      beads: this.list.map((g, k) => ({ ar: g.ar + sfHTML(g), st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : PW && this.passKs.has(k) ? 'miss' : 'ok' })),
       rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · <span class="nw">${runs} of ${PASS.slowRuns}</span>`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
     });
