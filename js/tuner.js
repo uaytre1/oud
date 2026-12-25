@@ -994,10 +994,11 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   const allDone = () => tr.strings.length > 0 && tr.strings.every((x) => tunedNow.has(x.n));
 
   // ---- pegs: six round pegs, string 6 on the left (low) to string 1 on the right (high), like the oud's own order of pitch
+  let both = false;   // FIRST_BOTH: the card says two strings, so no peg is lit
   function pegs() {
     const v = tr.view, ul = ui.list; ul.innerHTML = '';
     for (const s of [...tr.strings].sort((a, b) => b.n - a.n)) {
-      const on = !anyNote && !oct && !ask && v.string && v.string.midi === s.midi && v.mode !== 'wait' && !nameless(v), done = tunedNow.has(s.n), pip = pipsOf(s), np = paired(s) ? 2 : 1;
+      const on = !anyNote && !oct && !ask && v.string && v.string.midi === s.midi && v.mode !== 'wait' && !nameless(v) && !both, done = tunedNow.has(s.n), pip = pipsOf(s), np = paired(s) ? 2 : 1;
       const cls = ['tstr', done ? 'tuned' : '', on ? 'on' : '', tr.locked === s.n ? 'lock' : '', !tr.locked && (ask ? ask.ns.includes(s.n) : nextN === s.n && !done) ? 'next' : ''].join(' ').replace(/\s+/g, ' ').trim();
       const li = document.createElement('li');
       li.innerHTML = `<button type="button" class="${cls}" data-n="${s.n}" aria-pressed="${tr.locked === s.n}" aria-label="String ${s.n}, ${latinName(s.midi)}${done ? ', in tune' : ''}">` +
@@ -1006,7 +1007,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     }
     shown.pegs = pegKey();
   }
-  const pegKey = () => { const v = tr.view; return `${anyNote}|${!!oct}|${tr.strings.map((s) => s.midi).join()}|${tr.locked}|${nextN}|${ask ? ask.ns : ''}|${v.mode !== 'wait' && v.string && !nameless(v) ? v.string.midi : ''}|${tr.strings.map((s) => pipsOf(s)).join('')}|${[...tunedNow].join()}`; };
+  const pegKey = () => { const v = tr.view; return `${anyNote}|${!!oct}|${tr.strings.map((s) => s.midi).join()}|${tr.locked}|${nextN}|${ask ? ask.ns : ''}|${v.mode !== 'wait' && v.string && !nameless(v) && !both ? v.string.midi : ''}|${tr.strings.map((s) => pipsOf(s)).join('')}|${[...tunedNow].join()}`; };
   ui.list.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-n]'); if (!b) return;
     if (anyNote) setAny(false);
@@ -1224,6 +1225,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   // ---- the open strings
   const askView = () => ({ state: 'check', str: `String ${ask.ns.join(' or ')}`, note: '', latin: '', word: 'Which string is it?', cents: 'Tap its peg', hint: '' });
   function viewStrings() {
+    both = false;
     const v = tr.view, s = v.string, live = v.mode === 'live' || v.mode === 'hold';
     if (active && !oct && s && v.mode === 'live' && v.settled != null && v.credit) {
       // PAIRS_SESSION: every settled pluck of a course, kept for the session; a re-pick inside PAIR_MERGE s is the same pluck
@@ -1286,7 +1288,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (refPitch && !refDeclined && tunedNow.size === 0 && phase !== 'listen' && Math.abs(val) >= REF_ASK_OFF && Math.abs(val) <= 230 && [...settledBy.keys()].filter((n) => !courseOf(s).some((x) => x.n === n)).length === 0) {
         state = 'check'; word = 'Pluck another string'; cents = `String ${names} is ${centsWords(val)}`; hint = 'Is the whole oud tuned lower?';
         const o = tr.locked ? [] : bothWays(tr.strings, s, val, v.oct);   // FIRST_BOTH
-        if (o.length) { ask = null; return { state, held: v.mode === 'hold', val: null, str: '', note: '', latin: '', word, cents: `String ${names} too ${val < 0 ? 'low' : 'high'}, or string ${o.join(' or ')} too ${val < 0 ? 'high' : 'low'}`, hint: 'The next string tells', hear: null }; }
+        if (o.length) { ask = null; both = true; return { state, held: v.mode === 'hold', val: null, str: '', note: '', latin: '', word, cents: `String ${names} too ${val < 0 ? 'low' : 'high'}, or string ${o.join(' or ')} too ${val < 0 ? 'high' : 'low'}`, hint: 'The next string tells', hear: null }; }
       }
       if (refAsk) { state = 'check'; word = 'Keep it there?'; cents = `String ${names} is ${centsWords(val)}`; hint = ''; }
       // LOW5_ASK: no command to a low string 5 before somebody said which note it is
