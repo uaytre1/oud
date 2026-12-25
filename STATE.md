@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.986 (Claude, live since 25 December 2026, 15:34)
+## Live now: build 2026-12-23.987 (Claude, live since 25 December 2026, 15:48)
+- Found by two fresh reviewers. Sixteen plays again on three songs: the false "Clean take" (ري played for the quick دو) is now "4 of 5 notes heard"; the lesson, the count of runs and the saved score go on as before. Looked at on 390 px.
+- `PASS_SEEN` (js/lesson-plan.js `passWords`, used in js/app.js). In the row the card has no tick; on the result card it is dashed, as notes not heard are in In time. Not on a real phone.
+- Way back: the restore tag before-987, or its switch off.
+
+## Before that: build 2026-12-23.986 (Claude, live since 25 December 2026, 15:34)
 - Found by a fresh reviewer. The same players again on three songs: the first note صول of دمعة حزن, played softly on the beat, heard in 0 of 7 rounds > 8 of 8; every wrong note is still named; right rounds of the two other songs as before.
 - `BEAT_SOFT` (js/lesson-plan.js `softOnBeat`, asked in js/app.js). A tone that rang in the last 3 seconds still does not count near a tick. Not on a real phone, where the tick comes from the speaker.
 - Way back: the restore tag before-986, or its switch off.

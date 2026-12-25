@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.986
+## 2026-12-25 (Claude): live 2026-12-23.987
+- 987: When a quick note was not heard but the next one was, the lesson went on and gave both a tick, then "Clean take, All 5 notes right", also when another note was played there. The lesson still goes on and the run still counts; the card has no tick, and the result says "4 of 5 notes heard, دو not heard · it is quick".
 - 986: With the beat on (under 80 % speed), a softly plucked note exactly on the beat was "not heard": the app left out every weak sound near a tick, because the tick from the phone's own speaker can wake a ringing string. Now such a note counts when it was plucked and its tone did not ring just before.
 - 985: String 5 a half step too high sounds exactly like string 4 a half step too low. As the very first pluck it heard "String 4 is 101 cents low". Now: "String 4 too low, or string 5 too high", and the next string tells which. The question about the whole oud says "tuned higher" when it is higher.
 - 984: A ringing string sinks by 4 to 9 cents for a moment by itself, and the tuner then said "Tighten" for 0.03 to 0.4 seconds to a string that was right. Within one pluck a string that was in tune now stays so while the dip is under 10 cents and shorter than 0.6 seconds.
