@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.974 (Claude, live since 25 December 2026, 10:15)
+## Live now: build 2026-12-23.975 (Claude, live since 25 December 2026, 10:17)
+- `AGAIN_SURE` (js/analyze.js `againFits`, asked in js/app.js `waitNote`). Not on a real phone.
+- 18 plays of a reviewer: the two false "Clean take" are gone ("A little higher", "1 note to fix"), the 16 others end the same. 54 real takes: the same 365 right notes; 4 plucks more are said to be wrong, all 0.7 to 1.1 half steps off (a first form blamed 13 plucks of the very same place and was changed).
+- Way back: the restore tag before-975, or its switch off.
+
+## Before that: build 2026-12-23.974 (Claude, live since 25 December 2026, 10:15)
 - `TURN_LIVE` (js/tuner.js). Not on a real phone, no real peg: real plucks whose pitch was moved by the computer.
 - Eight real plucks turned through their note while ringing: "Tighten" stood up to 0.8 s too long, once until the end > at most 0.18 s, never left standing. Two reviewers' sounds with builds 973 to 975 together: "Tighten" to a right or too high string 0 of 567, wrong direction 0, named right 205 and 207 of 244 in two runs (today's app 206 and 207), largest reading error 6 to 7 > 3 to 4 cents.
 - Way back: the restore tag before-974, or its switch off.
