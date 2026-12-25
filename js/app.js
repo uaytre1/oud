@@ -28,7 +28,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, heardPlay, lineEdgeOn, lineEdge } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
@@ -2694,8 +2694,7 @@ function lessonSlow() {
 // ---- step 3: in time (notes slide to the line)
 function lessonTime() {
   const best = prog.get(lineNo).time;
-  if (!lessonTime.chosen) timeSpeed = currentGuideItem()?.speed ??
-    (best && best.pass ? fasterThan(best.speed) : best ? best.speed : 0.5);
+  if (!lessonTime.chosen) timeSpeed = currentGuideItem()?.speed ?? openSpeed(best, fasterThan);   // SPEED_KEPT (js/lesson-plan.js)
   lessonTime.chosen = false;
   renderSpeeds();
   // IN_TIME_STAGE: the lane shows the chips Start will move, where they will be at the Start tap (three beats and the 0.3 s

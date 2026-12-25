@@ -1,7 +1,7 @@
 // js/lesson-plan.js: lines, joined lines and today's lesson plan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, CLEAN_TRUE, noteToWatch } from '../../../js/lesson-plan.js';
+import { openSpeed, SPEED_KEPT, joinedAfter, notesForSection, planLesson, practiceSpeeds, CLEAN_TRUE, noteToWatch } from '../../../js/lesson-plan.js';
 
 test('joinedAfter reads "join-N"', () => {
   assert.equal(joinedAfter('join-3'), 3);
@@ -77,4 +77,10 @@ test('ROUND_SAYS: what was heard and what to play; without a name, or the same n
   assert.equal(noteToWatch([{ ...wrong, played: { t: 3, midi: 60 } }], [], name), 'Watch دو');
   const line = [it_('ري', 50, 1), it_('دو', 60, 2, { status: 'missed' }), it_('ري', 50, 3)];
   assert.equal(noteToWatch(line, [{ t: 2, midi: 62 }], name), 'Heard ري · play دو'); assert.equal(noteToWatch(line, [], name), 'دو not heard');
+});
+
+test('SPEED_KEPT: In time opens where the clean rounds had led', () => {
+  const up = (s) => practiceSpeeds.find((x) => x > s + 1e-6) || 1; assert.equal(SPEED_KEPT, true);
+  assert.equal(openSpeed(null, up), 0.5); assert.equal(openSpeed({ speed: 0.5, pass: false, notes: 100, timing: 90 }, up), up(0.5)); assert.equal(openSpeed({ speed: 0.5, pass: false, notes: 90, timing: null }, up), up(0.5));
+  assert.equal(openSpeed({ speed: 0.6, pass: false, notes: 60, timing: 90 }, up), 0.6); assert.equal(openSpeed({ speed: 0.6, pass: false, notes: 90, timing: 40 }, up), 0.6); assert.equal(openSpeed({ speed: 0.8, pass: true, notes: 90, timing: 90 }, up), up(0.8));
 });

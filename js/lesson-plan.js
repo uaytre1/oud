@@ -80,6 +80,11 @@ export function faultRun(history, key) {
 // with a wrong note in it, so the player never heard which one. "Clean" is now said only when every note was right; else the word names the
 // note first, and the round still goes on as before. OFF (false) = build 952.
 export const CLEAN_TRUE = true;
+// SPEED_KEPT (25 December 2026, a fresh reviewer): after a clean round at 50 % the loop goes on at 60 %, but after closing the app In time offered 50 % again, because
+// only a round at 80 % or more counts as passed. A clean round now leads on to the next speed there too. OFF (false) = build 971.
+export const SPEED_KEPT = true;
+/** the speed In time opens with. best: the line's best round { speed, pass, notes, timing } or null; faster: the next speed up */
+export const openSpeed = (best, faster) => (!best ? 0.5 : best.pass || (SPEED_KEPT && best.notes >= 80 && (best.timing == null || best.timing >= 70)) ? faster(best.speed) : best.speed);
 // ROUND_SAYS (25 December 2026, a fresh reviewer): after an In time round the loop said only "Watch دو", for a wrong note and for one not heard alike, and
 // after a silent round nothing. Now "Heard ري · play دو" (the words of Slowly), "دو not heard", "Nothing heard · move closer". OFF (false) = build 969.
 export const ROUND_SAYS = true;
