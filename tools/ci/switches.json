@@ -363,6 +363,7 @@
  "upload-analyze.js TREM_MID.ON": false,
  "upload-analyze.js TREM_EVIDENCE.ON": true,
  "upload-analyze.js OUD_CHECK.TWO": true,
+ "upload-analyze.js OUD_CHECK.TALK": true,
  "upload-analyze.js SOFT_GAP": true,
  "upload-analyze.js P2_PITCHED": true,
  "upload-analyze.js P2_ON": true,
