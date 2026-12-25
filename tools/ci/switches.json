@@ -228,6 +228,7 @@
  "notes.js SHOW.HINT_ROOM": true,
  "notes.js SHOW.MARK_DARK": true,
  "notes.js SHOW.SIDE_NECK": true,
+ "notes.js SHOW.REFINE": true,
  "notes.js SHOW.SIDE_GUIDED": true,
  "notes.js SHOW.FIVE_NECK": true,
  "notes.js SHOW.SF_WORDS": true,

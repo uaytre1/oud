@@ -17,6 +17,7 @@ const ASSETS = [
   "style-phrase.css",
   "style-ladder.css",
   "style-sf.css",
+  "style-refine.css",
   "js/phrase-model.js",
   "js/phrase-study.js",
   "js/region-player.js",
