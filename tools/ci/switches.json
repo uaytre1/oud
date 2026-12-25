@@ -366,6 +366,7 @@
  "tuner.js TURN_LIVE": true,
  "tuner.js ASK_LESS": true,
  "tuner.js FAR_HIGH": true,
+ "tuner.js SLOW_NOW": true,
  "tuner.js SAFE_TIGHTEN": true,
  "tuner.js FIRST_BOTH": true,
  "tuner.js CALM_OLD": true,

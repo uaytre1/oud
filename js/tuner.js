@@ -496,6 +496,13 @@ export const farHigh = (strings, s, cents, ticked = () => false) => (FAR_HIGH &&
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)))) : []);
 
+// SLOW_NOW (25 December 2026, two fresh reviewers): while a peg is turned up on a ringing string, "Tighten" stood up to 0.46 s after the string had passed its note, up to 20 cents too
+// high (29 of 66 clips): the number on the screen is a middle and comes behind. When the newest readings are SLOW_UP cents or more above that middle and close to the note, or over it,
+// the word is "Slowly". OFF (false) = build 989.
+export const SLOW_NOW = true, SLOW_N = 3, SLOW_UP = 2.5, SLOW_FROM = -14;
+/** settled: the number on the screen (cents), newest: the last readings, oldest first */
+export const nearlyThere = (settled, newest) => { if (settled >= 0 || newest.length < SLOW_N) return false; const m = [...newest].sort((a, b) => a - b)[newest.length >> 1]; return m >= SLOW_FROM && m - settled >= SLOW_UP; };
+
 // SAFE_TIGHTEN (25 December 2026, a fifth fresh reviewer: 3 of 5,918 plucks; a soft string 1 was read one or two octaves lower and a string that was in tune heard "Tighten", 70 to 490 cents):
 // "Tighten" can snap a string, so without a tapped peg it is said only when it is likely: not from SAFE_FAR cents on, and not to a string that was in tune and suddenly reads SAFE_JUMP
 // cents low or more (a peg seldom slips that far, a misread name does). Then "Too low" and "Is this string 6? Tap its peg"; the tap brings the order. OFF (false) = build 988.
@@ -847,7 +854,7 @@ export class StringTracker {
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n && (!LOW5_ASK || this.lastSet.midi === this.cur.midi) ? this.lastSet.v : null;   /* LOW5_ASK: cents to another goal are no reading */
     const m = OLD_WORD && prev != null && this.now.length >= OLD_WORD_N ? median(this.now) : null, stale = m != null && zone(m) !== zone(prev) && Math.abs(m - prev) > TICK_LOSE;
-    return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, stale, moving: TURN_LIVE && this.movedAt != null && this.movedAt >= this.onsetT && this.lastT - this.movedAt < TURN_REST, turned: TURN_LIVE && (this.mode === 'hold' || this.lastT - this.lastGood > 0.1) && this.movedAt != null && this.movedAt >= this.onsetT && this.lastGood - this.movedAt < TURN_END, age: this.cur && this.lastT != null && this.curT != null ? this.lastT - this.curT : 0, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
+    return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, stale, slow: SLOW_NOW && settled != null && nearlyThere(settled, this.sbuf.slice(-SLOW_N)), moving: TURN_LIVE && this.movedAt != null && this.movedAt >= this.onsetT && this.lastT - this.movedAt < TURN_REST, turned: TURN_LIVE && (this.mode === 'hold' || this.lastT - this.lastGood > 0.1) && this.movedAt != null && this.movedAt >= this.onsetT && this.lastGood - this.movedAt < TURN_END, age: this.cur && this.lastT != null && this.curT != null ? this.lastT - this.curT : 0, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
       heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null, credit: !TUNE_NEW.PLUCK || (!this.loose && (this.own ? this.own.at === this.onsetT && !!this.cur && this.own.n === this.cur.n : this.curAt === this.onsetT)),
       clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash || (this.clashHold && this.clashHold.n === this.cur.n && this.lastT < this.clashHold.until ? this.clashHold.clash : null) : null };
   }
@@ -1277,7 +1284,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       let state = phase === 'listen' ? 'listen' : inT ? 'ok' : Math.abs(val) <= IN_TUNE ? 'near' : 'far';
       const names = courseOf(s).map((x) => x.n).join(' or ');
       const r = Math.round(val), up = r < 0;
-      let word = phase === 'listen' ? 'Listening…' : inT ? '✓ In tune' : up ? '↑ Tighten' : '↓ Loosen';
+      let word = phase === 'listen' ? 'Listening…' : inT ? '✓ In tune' : up ? (phase === 'set' && v.slow ? 'Slowly' : '↑ Tighten') : '↓ Loosen';   // SLOW_NOW
       let cents = val == null ? '' : Math.abs(r) > 50 && phase !== 'listen' ? `Far too ${up ? 'low' : 'high'} · ${Math.abs(r)} cents` : centsWords(val);
       let hint = '';
       if (state === 'ok' && paired(s)) {
