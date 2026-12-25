@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.967
+## 2026-12-25 (Claude): live 2026-12-23.968
+- 968: With the phone turned, strings 1 and 2 lay under the Stop bar in Slowly and In time, and the note asked for in the first lesson is string 1. The neck is now only as large as the room above the bar.
 - 967: In the tuner both help lines ended in "…" on a phone, just before the word "Allow". They now take two lines, and no line begins with an arrow.
 - 966: In the first lesson ("Open strings", Slowly) the low string فا (6), plucked alone, got "Right: دو". It lies an octave and a fifth under دو, one of the misreadings of a phone microphone that count as right. In a line of nothing but open strings a loud, clear pluck at the pitch of one of your own low strings is now that string: "Heard فا · play دو".
 - 965: Talking or knocking near the tuner flashed a string's name, note and cents; a knock left them there for 2 seconds. A name now waits until the sound has settled (0.2 s).

@@ -32,7 +32,11 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.967 (Claude, live since 25 December 2026, 07:02)
+## Live now: build 2026-12-23.968 (Claude, live since 25 December 2026, 07:04)
+- 844x390, 667x375 and 932x430, Slowly and In time: neck ends 3 to 6 px above the bar, nothing to scroll (before: 43 to 46 px under it on the smaller two). Upright phones and iPads: not touched. `SHOW.SIDE_NECK` (js/notes.js, style-lesson.css). Not on a real phone.
+- Way back: the restore tag before-968, or its switch off.
+
+## Before that: build 2026-12-23.967 (Claude, live since 25 December 2026, 07:02)
 - Measured at 390x844, 320x568 and 844x390: nothing cut, the button stays on the screen. `HELP_WHOLE` (js/tuner.js, style-tuner.css). Not on a real iPhone.
 - Way back: the restore tag before-967, or its switch off.
 
