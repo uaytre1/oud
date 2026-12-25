@@ -11,6 +11,7 @@
 // scores them against the strings the oud actually has, preferring the string already ringing.
 
 import { nameOf, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
+import { word } from './words.js';   // PLAIN_WORDS
 import { DOZAN, REF_MIN, REF_MAX } from './ref-tuning.js';
 import { micHelp } from './audio.js';   // MIC_WHY: one wording for every mic failure (review T4)
 import { note as noteErr } from './errlog.js';   // ERRLOG (review T3)
@@ -1311,7 +1312,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (fix) return { state: 'wait', str: 'String 6', note: fix.low, latin: '', word: `Low ${fix.low} on string 6?`, cents: 'Your oud has another low string', hint: '', fix };
     const T = L || Sg;
     if (T) return { state: 'wait', str: `String ${T.n}`, note: T.ar, latin: latinName(T.midi), word: `Pluck string ${T.n}`, cents: tunedNow.size ? `${tunedNow.size} of ${tr.strings.length} in tune` : '', hint: L ? '' : 'Any open string works too', hear: hearOf(T) };
-    return { state: 'wait', str: '', note: '', latin: '', word: 'Pluck any open string', cents: tunedNow.size ? `${tunedNow.size} of ${tr.strings.length} in tune` : 'One string at a time', hint: 'Tap a peg to tune only that string' };
+    return { state: 'wait', str: '', note: '', latin: '', word: 'Pluck any open string', cents: tunedNow.size ? `${tunedNow.size} of ${tr.strings.length} in tune` : word('open'), hint: 'Tap a peg to tune only that string' };
   }
 
   // ---- any note of the song

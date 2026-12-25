@@ -1,4 +1,5 @@
 import { createContrast } from './two-notes.js';
+import { word, plainPage } from './words.js';   // PLAIN_WORDS
 import { OUD_EAR, EAR_AUTO, OudEar } from './oud-ear.js';
 import { forPractice } from './quiet-repeats.js';
 import { createInstrumentStudy } from './instrument.js';
@@ -41,6 +42,7 @@ import { keepData, saveTake, OLD_UPLOADS_SAFE, removeOldUploads } from './keep-d
 import { note as noteErr, startErrlog, errSummary, errText } from './errlog.js';   // ERRLOG (review T3): the phone's last 30 problems
 import { MOTION, LAND, glidePlan, nextAfter, runUp, evenClock, createDot } from './glide.js';
 import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
+plainPage(document);   // PLAIN_WORDS: before the first screen is drawn
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
 // Settings (version, main notes, real recording) sit behind the gear; the tuner and saved takes on home.
@@ -880,8 +882,8 @@ function renderHome() {
   $('#homeSong').onclick = () => { if (s2 !== song) setSong(s2); go('#/song'); };
   // Keep going 2: the maqams, named once: today's maqam
   const m = todayMaqam();
-  $('#homeMaqamT').innerHTML = early ? 'Maqams' : `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;   // U11: no "today" before his lesson has a maqam
-  $('#homeMaqamS').textContent = early ? 'From stage 2 of your path' : `${learnedN ? `${learnedN} of ${MAQAM_ORDER.length} learned · ` : ''}hear it, play it, name it`;
+  $('#homeMaqamT').innerHTML = early ? word('maqams') : `${word('maqams')} · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;   // U11: no "today" before his lesson has a maqam
+  $('#homeMaqamS').textContent = early ? word('maqamsEarly') : `${learnedN ? `${learnedN} of ${MAQAM_ORDER.length} learned · ` : ''}hear it, play it, name it`;
   // DAY_ONE (2026-12-12, overall critique item 14: day one said "Keep going" over "0 of 8" counts): nothing learned yet ->
   // "Up next", and no zero counts
   $('#homeKeepLabel').textContent = anyDone ? 'Keep going' : 'Up next';

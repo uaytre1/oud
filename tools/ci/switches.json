@@ -479,5 +479,6 @@
  "upload-analyze.js TREM_EDGE_TRIM": true,
  "upload-analyze.js TREM_MID_HALF": true,
  "upload-analyze.js TREM_FAST_TRAIN": true,
- "upload-resume.js UPLOAD_RESUME": true
+ "upload-resume.js UPLOAD_RESUME": true,
+ "words.js PLAIN_WORDS": true
 }

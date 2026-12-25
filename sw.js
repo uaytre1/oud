@@ -28,6 +28,7 @@ const ASSETS = [
   "js/speech-check.js",
   "js/intonation.js",
   "js/video-ending.js",
+  "js/words.js",
   "js/quiet-repeats.js",
   "js/late-pitch.js",
   "js/risha.js",

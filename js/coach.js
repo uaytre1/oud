@@ -4,6 +4,7 @@
 // (improvise in a maqam, the neck shows what is inside it), Tremolo meter (picks per second and evenness).
 // The lesson's note judging is not touched: these screens read the same Listener.
 import { maqamLabel, SHOW, homePcOf, sfOn, sfHTML } from './notes.js';
+import { word } from './words.js';   // PLAIN_WORDS
 import { DOZAN, recordingFits, appOudSays } from './ref-tuning.js';
 import { EAR_STUDY, installEarStudy } from './ear-exercises.js';
 import { micWhy } from './audio.js';   // MIC_WHY (site review R1 F6)
@@ -71,8 +72,8 @@ export function createCoach(d) {
   // a "Drone" switch button: stores its setting under key, starts/stops the drone for pc()
   function droneSwitch(btn, key, pc, dflt = false) {
     const on = () => store.get(key, dflt);
-    const draw = () => { btn.classList.toggle('on', on()); btn.setAttribute('aria-pressed', String(on())); btn.textContent = `Drone: ${on() ? 'on' : 'off'}`; };
-    btn.onclick = () => { store.set(key, !on()); draw(); if (on()) { drone.start(pc()); if (!store.get('drone.tip')) { store.set('drone.tip', 1); toast('Drone on: best with headphones, so the mic hears your oud.', 4000); } } else drone.stop(); };
+    const draw = () => { btn.classList.toggle('on', on()); btn.setAttribute('aria-pressed', String(on())); btn.textContent = `${word('drone')}: ${on() ? 'on' : 'off'}`; };
+    btn.onclick = () => { store.set(key, !on()); draw(); if (on()) { drone.start(pc()); if (!store.get('drone.tip')) { store.set('drone.tip', 1); toast(word('droneTip'), 4000); } } else drone.stop(); };
     draw();
     return { on, draw };
   }
@@ -313,7 +314,7 @@ export function createCoach(d) {
       const home = song.singleNotes && this.phrases[0] && this.phrases[0][0];
       const ref = i > 0 ? P[i - 1] : home && home !== want ? home : null;
       const which = P.length > 1 ? `The ${ordinal(i + 1)} note` : 'The note';
-      if (!ref && song.singleNotes && home === want) { box.textContent = 'Hint: it is the home note itself, the drone’s note.'; box.hidden = false; return; }
+      if (!ref && song.singleNotes && home === want) { box.textContent = word('droneHint'); box.hidden = false; return; }
       const parts = [];
       if (ref) {
         const d = want.midi - ref.midi, a = Math.abs(d), from = i > 0 ? 'the note before it' : 'the home note';
