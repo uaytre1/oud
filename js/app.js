@@ -12,7 +12,7 @@ import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNote
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
 import { DOZAN, REF_MIN, REF_MAX, REF_NEAR, shiftOf, recordingShift, recordingFits, tuningHeard, stringLow, saysOtherwise, appOudSays } from './ref-tuning.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, passFits, ownLow, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, passFits, againFits, AGAIN_SURE, ownLow, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
@@ -3656,7 +3656,7 @@ const practice = {
     // 5.0 s, counted 2 of the 3 "wrong"): before the first note is found, a wrong pick of an OPEN string in the first
     // WARM_PICK_S seconds is a tuning check, not a mistake (4 s: the fake mic replay of that take hears them about 1 s later)
     if (WARM_PICKS && !how && this.wi === 0 && !(this.okTimes && this.okTimes.length) && p.t - this.audioT0 < WARM_PICK_S &&
-        (DOZAN.LOW_SET ? tunerStrings() : STRINGS).some((o) => Math.abs(p.midi - o.midi) < 0.5)) return;
+        (DOZAN.LOW_SET ? tunerStrings() : STRINGS).some((o) => Math.abs(p.midi - o.midi) < 0.5)) { if (AGAIN_SURE && !p.weak) say(`Heard ${nameOf(p.midi).ar} · play ${n.ar}`, 'warn'); return; }   // AGAIN_SURE: said, not counted
     // A written decoration before this target can sound like a later melody pick.
     if (!how && this.decorations?.get(n.t)?.some(midi => Math.abs(midi - p.midi) < 0.4)) return;
     // ORN_SLOWLY: the asked note's ornament (its other pitch: a grace before it, a mordent or trill starting on it) is not a
@@ -3664,11 +3664,11 @@ const practice = {
     if (!how && ORN_SLOWLY && ornOf(n) && ornPitch(p.midi, { midi: n.midi, orn: ornOf(n) })) { this.ornPick = { t: p.t, wi: this.wi }; this.ornHeard = (this.ornHeard || 0) + 1; return; }
     // the note just played right, heard again within half a second: it is still ringing, not a mistake
     const prev = this.lastOk;
-    if (!how && prev && p.t - prev.t < 0.5 && pitchMatch(p.midi, prev.n)) return;
+    if (!how && prev && p.t - prev.t < 0.5 && againFits(p.midi, prev.n)) return;   // AGAIN_SURE
     // AGAIN_OK (2026-12-11, his Ajam take of 2026-12-02: 2 of its 4 "mistakes" were دو picked again before ري): a beginner
     // plucks the note he just got right again to check it. Picking the last right note again, with no wrong note since,
     // is never a mistake: a calm "again · now X" instead (twice per note; a third time counts, he may be stuck on it).
-    if (!how && prev && !this.lastBad && p.t - prev.t < 8 && pitchMatch(p.midi, prev.n) && (this.againHere || 0) < 2) {
+    if (!how && prev && !this.lastBad && p.t - prev.t < 8 && againFits(p.midi, prev.n) && (this.againHere || 0) < 2) {
       this.againHere = (this.againHere || 0) + 1;
       say(`${prev.n.ar} again · now ${n.ar}${n.string ? ` (${n.tooLow ? 'lower than ' : ''}string ${n.string}${n.tooLow ? '' : n.finger ? `, finger ${n.finger}` : ', open'})` : ''}`, 'warn');
       return;

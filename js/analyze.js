@@ -50,6 +50,11 @@ export function pitchMatch(midi, r) {
 // PASS_NEAR half steps. false = as before.
 export const PASS_SURE = true, PASS_NEAR = 0.6;
 export const passFits = (midi, r) => { const how = pitchMatch(midi, r); return !!how && (!PASS_SURE || how === 'octave' || Math.abs(midi - r.midi) < PASS_NEAR); };
+// AGAIN_SURE (25 December 2026, a second fresh reviewer): سي♮ played for دو, 99 cents over the سي♭ before it, was taken for "سي♭ again" and the line ended "Clean take".
+// The note before must now be nearer than PASS_NEAR half steps, as in PASS_SURE. And an open string plucked before the first note (a tuning check, not
+// counted) is now named. false = as before.
+export const AGAIN_SURE = true;
+export const againFits = (midi, r) => (AGAIN_SURE ? passFits(midi, r) : !!pitchMatch(midi, r));
 // HONEST_GRADE (2026-12-12, the teaching critique F1: in his 41 In time takes of 2026-12-11, 37% of the notes counted
 // "right" were 70 cents or more off, while the same card's tip said "too low: almost a half step"). pitchMatch / pitchCost
 // still decide which note a pick IS (nearest-scale acceptance, 2026-11-21: the lesson moves on); the SCORE grades each
