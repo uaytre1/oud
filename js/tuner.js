@@ -473,7 +473,10 @@ export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) 
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)))) : []);
 
 /** a sound with no settled reading, and none of this string before it: no name for it yet (v: the tracker's view) */
-export const nameless = (v) => CALM_NAME && !v.locked && !!v.string && v.settled == null && v.prev == null && !v.stale && (v.mode === 'hold' || (v.mode === 'live' && v.age < NAME_WAIT));
+// CALM_OLD (25 December 2026): one clear moment of talk was kept as "String 2, 158 cents low" and came back with every sentence after it. The reading of
+// an earlier pluck now stands in for a sound that has not settled only when that sound lies within OLD_NEAR cents of it. false = build 975.
+export const CALM_OLD = true, OLD_NEAR = 40;
+export const nameless = (v) => CALM_NAME && !v.locked && !!v.string && v.settled == null && (v.prev == null || (CALM_OLD && (v.cents == null || Math.abs(v.cents - v.prev) > OLD_NEAR))) && !v.stale && (v.mode === 'hold' || (v.mode === 'live' && v.age < NAME_WAIT));
 /** Turns frames into a steady reading: which string, how many cents, live / held / waiting. */
 export class StringTracker {
   constructor(strings = []) { this.strings = strings; this.locked = null; this.mem = new OudMemory(strings); this.reset(); }
@@ -780,7 +783,7 @@ export class StringTracker {
     const s = this.strings.find((x) => x.n === P.n);
     // named at once when it is about as loud as what was heard last (another string may still cover its reading); a faint one waits for its own reading
     if (s && (!this.locked || this.locked === s.n) && fr.db > this.loudest - 12 && (!this.cur || this.cur.n !== s.n || this.curAt !== this.onsetT)) {
-      if (!this.cur || this.cur.n !== s.n) { this.cur = s; this.target = null; this.disp = null; this.buf = []; this.sbuf = []; this.nbuf = []; this.glitch = 0; this.bestD = 1; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; this.snap = true; }
+      if (!this.cur || this.cur.n !== s.n) { this.cur = s; this.curT = t; this.target = null; this.disp = null; this.buf = []; this.sbuf = []; this.nbuf = []; this.glitch = 0; this.bestD = 1; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; this.snap = true; }
       this.curAt = this.onsetT; this.mode = 'live'; this.lastGood = t;
     }
   }

@@ -354,6 +354,7 @@
  "tuner.js HELP_WHOLE": true,
  "tuner.js TURN_LIVE": true,
  "tuner.js ASK_LESS": true,
+ "tuner.js CALM_OLD": true,
  "tuner.js ANY_NOTE": true,
  "tuner.js MIC_BACK": true,
  "tuner.js TUNER_RETURN": true,
