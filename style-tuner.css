@@ -85,6 +85,9 @@ body:has(#tunerView:not([hidden])) { padding-bottom: 0; }
   font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #tunerView .tz-hint { flex: none; height: 20px; line-height: 20px; font-size: var(--t-sub); color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* HELP_WHOLE (js/tuner.js): the way to allow the microphone is read to its last word */
+#tunerView #tuCard[data-help="true"] :is(.tz-cents, .tz-hint) { height: auto; white-space: normal; overflow: visible; line-height: 1.35; text-wrap: balance; }
+#tunerView #tuCard[data-help="true"] .tz-hint { margin-top: 8px; }
 #tunerView .tz-links { flex: none; height: 44px; margin-top: 4px; display: flex; justify-content: center; align-items: center; gap: 0 14px; overflow: hidden; }
 #tunerView .tz-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--text); font-size: var(--t-sub); font-weight: 600;
   white-space: nowrap; cursor: pointer; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }   /* RC9: a text link is spruce, underlined (quality.md rule 2) */

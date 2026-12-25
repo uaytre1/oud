@@ -267,6 +267,9 @@ export const lowLikes = (strings, s, cents, ticked = () => false) => (LOOSEN_SUR
 // 2 s as "Last reading" (51 of 90 sounds). In Auto a name now waits for the first settled reading of the pluck (0.2 s), or for NAME_WAIT s of one string
 // when the sound is too weak to settle; a sound that never settled leaves nothing behind. A tapped string keeps its name. OFF (false) = build 964.
 export const CALM_NAME = true, NAME_WAIT = 0.35;
+// HELP_WHOLE (25 December 2026, a fresh reviewer): when the microphone is blocked, both help lines ended in "…" on a phone, just before the word
+// "Allow". They now take two lines (style-tuner.css, data-help). OFF (false) = build 966.
+export const HELP_WHOLE = true;
 const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
@@ -795,14 +798,16 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const V = anyNote ? viewNote() : viewStrings();
     set('state', ui.card.dataset, 'state', V.state);
     set('held', ui.card.dataset, 'held', String(!!V.held));
+    set('help', ui.card.dataset, 'help', String(HELP_WHOLE && !anyNote && (V.state === 'mic' || !!(micErr && !active))));
     set('val', ui.card.dataset, 'val', V.val == null ? '' : String(Math.round(V.val)));
     set('str', ui.str, 'textContent', V.str || ' ');
     set('latin', ui.latin, 'textContent', V.latin || '');
     set('note', ui.note, 'textContent', V.note || '');
     set('word', ui.word, 'textContent', V.word || '');
     set('wlong', ui.word.classList, 'value', (V.word || '').length > 16 ? 'tz-word long' : 'tz-word');
-    set('cents', ui.cents, 'textContent', V.cents || '');
-    set('hint', ui.hint, 'textContent', V.hint || '');
+    const whole = (x) => (shown.help === 'true' ? x.replace(/ ›/g, '\u00a0›') : x);   // HELP_WHOLE: no line begins with an arrow
+    set('cents', ui.cents, 'textContent', whole(V.cents || ''));
+    set('hint', ui.hint, 'textContent', whole(V.hint || ''));
     set('mode', ui.mode, 'textContent', anyNote ? 'Any note' : tr.locked ? `String ${tr.locked} only` : 'Auto');
     if (refPitch) set('ref', ui.ref, 'textContent', `A ${refPitch.get()}`);
     // the needle: the same value as the number and the colour
