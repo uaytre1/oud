@@ -88,6 +88,12 @@ export const openSpeed = (best, faster) => (!best ? 0.5 : best.pass || (SPEED_KE
 // ROUND_SAYS (25 December 2026, a fresh reviewer): after an In time round the loop said only "Watch دو", for a wrong note and for one not heard alike, and
 // after a silent round nothing. Now "Heard ري · play دو" (the words of Slowly), "دو not heard", "Nothing heard · move closer". OFF (false) = build 969.
 export const ROUND_SAYS = true;
+// BEAT_SOFT (25 December 2026, a fresh reviewer: a softly plucked note that lay exactly on the beat was "not heard" in 10 of 11 rounds): In time left out every weak
+// note near a tick, because the tick from the phone's speaker can wake a string that rings. A tick cannot make a tone that was not there: a weak note that was
+// plucked, and whose tone (or its octave or twelfth) did not sound in the last BEAT_RING s, counts. OFF (false) = build 985.
+export const BEAT_SOFT = true, BEAT_RING = 3;
+/** n: a weak note near a tick { t, midi, plucked }, played: the notes heard before */
+export const softOnBeat = (n, played = []) => BEAT_SOFT && n.plucked === true && !played.some((p) => n.t - p.t < BEAT_RING && n.t >= p.t && [0, 12, 19.02, 24].some((d) => Math.abs(Math.abs(p.midi - n.midi) - d) < 0.6));
 // ROUND_COUNT (25 December 2026, a fresh reviewer: 9 of 70 results gave no reason): a clean round in the loop said only "Clean! Faster: 60%". Now "Clean! 7 of 7 · Faster: 60%".
 // OFF (false) = build 978.
 export const ROUND_COUNT = true;

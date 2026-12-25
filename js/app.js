@@ -30,7 +30,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, roundLine, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, softOnBeat, roundLine, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
@@ -3491,7 +3491,7 @@ const practice = {
       const wantM = mode === 'wait' && this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
       if (coach.drone.fake(n, wantM)) return;
       if (mode === 'wait') { this.heardAll.push(n); this.waitNote(n); return; }
-      if (!WEAK_ALONG || (this.beatTimes && this.beatTimes.some((t) => n.t - t > -0.03 && n.t - t < 0.15))) return;
+      if (!WEAK_ALONG || (this.beatTimes && this.beatTimes.some((t) => n.t - t > -0.03 && n.t - t < 0.15) && !softOnBeat(n, this.played))) return;   // BEAT_SOFT
       const last = this.played.length ? this.played[this.played.length - 1] : null;
       if (last && n.t - last.t > 0.45 && n.t - last.t < 1.5 && Math.abs(last.midi - n.midi) < 0.6) return;
       if (this.alongNote(n)) { debug.notes.push(n); this.played.push(n); this.played.sort((a, b) => a.t - b.t); this.heardAll.push(n); }   // a voice-checked weak note comes 0.13 s late: keep time order
