@@ -469,6 +469,12 @@ export const TURN_LIVE = true, TURN_N = 5, TURN_OFF = 5, TURN_REST = 0.3, TURN_E
 export const ASK_LESS = true, ASK_FROM = 50;
 const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
+// FAR_HIGH (25 December 2026, a third fresh reviewer): the other strings had their tick, one was 330 to 400 cents too high: it sounded like its neighbour, low, and heard
+// "Tighten" under that name. A string with its tick that suddenly reads FAR_FROM cents low is hardly that string when one below it without a tick would sound the
+// same by being up to FAR_MAX too high: "Too low" and the hint, no order. The usual tuning (the named string has no tick yet) is not touched. OFF (false) = build 976.
+export const FAR_HIGH = true, FAR_MAX = 460, FAR_FROM = 45;
+/** strings without a tick that would sound like string s (which has one), `cents` low, by being more than LIKE_MAX and at most FAR_MAX too high */
+export const farHigh = (strings, s, cents, ticked = () => false) => (FAR_HIGH && cents <= -FAR_FROM && ticked(s.n) ? strings.filter((x) => x.midi < s.midi && !ticked(x.n) && (s.midi - x.midi) * 100 + cents > LIKE_MAX && (s.midi - x.midi) * 100 + cents <= FAR_MAX) : []);
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)))) : []);
 
@@ -951,7 +957,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   const tr = new StringTracker(strings()), nt = new NoteTracker();
   let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, an2 = null, buf2 = null, an3 = null, buf3 = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null, backAt = -9e9, backTimer = 0, pend = 0;
   let anyNote = false, ask = null, oct = null, shown = {}, act = null, suggest = null, nextN = null, needleDeg = 0, needleT = null, retTimer = 0, resumeOnShow = false;
-  const tunedNow = new Set(), pairs = new Map(), settledBy = new Map();   // course midi -> { plucks: [{ onset, v }] }; string n -> last settled cents
+  const wasTuned = new Set(), tunedNow = new Set(), pairs = new Map(), settledBy = new Map();   // course midi -> { plucks: [{ onset, v }] }; string n -> last settled cents
   let leadAt = 0, tickAt = 0, refAsk = null, refDeclined = false, startedAt = 0, fifth = null;
   const log = [], LEAD_NEXT = 1.4, wave = () => { an3.getFloatTimeDomainData(buf3); return buf3; };
   const set = (key, elm, prop, val) => { if (shown[key] !== val) { shown[key] = val; elm[prop] = val; } };
@@ -1208,8 +1214,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       settledBy.set(s.n, v.settled); courseOf(s).forEach((x) => settledBy.set(x.n, v.settled));
       refCheck();
       const pq = P.plucks, pairOk = !paired(s) || (pq.length === 2 && pq.every((q) => Math.abs(q.v) <= IN_TUNE_FINE + 1) && Math.abs(pq[0].v - pq[1].v) <= PAIR_GAP);
-      if (v.inTune && pairOk && !clash && !v.moving) { courseOf(s).forEach((x) => tunedNow.add(x.n)); tickAt = Date.now(); onTuned?.(s.n); }
-      else if (clash || Math.abs(v.settled) > TICK_LOSE) courseOf(s).forEach((x) => tunedNow.delete(x.n));
+      if (v.inTune && pairOk && !clash && !v.moving) { courseOf(s).forEach((x) => { tunedNow.add(x.n); wasTuned.add(x.n); }); tickAt = Date.now(); onTuned?.(s.n); }
+      else if (clash || Math.abs(v.settled) > TICK_LOSE) courseOf(s).forEach((x) => { tunedNow.delete(x.n); if (Math.abs(v.settled) < FAR_FROM) wasTuned.delete(x.n); });   // FAR_HIGH: a tick lost by a jump is remembered
       if (suggest && tunedNow.has(suggest)) { suggest = null; if (TUNE_NEW.LEAD) leadAt = tr.lastT + LEAD_NEXT; }
       if (tr.told && tunedNow.has(tr.locked)) tr.letGo();
     }
@@ -1281,7 +1287,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b), at: tr.onsetT }; return askView(); }
       if (TUNE_NEW.WHOLE && ask && ask.at === tr.onsetT && ask.guess === s.n && !tr.locked && !refAsk && word === '↑ Tighten') return askView();   /* asked once in this pluck: the question stays, also when the pitch trembles round a limit */
       ask = null;
-      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, undefined, v.oct).filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
+      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? [...lookAlikes(tr.strings, s, val, undefined, v.oct), ...farHigh(tr.strings, s, val, (n) => tunedNow.has(n) || wasTuned.has(n))].filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
       if (T.length) { word = 'Too low'; hint = `If it is string ${T.map((x) => x.n).sort((a, b) => a - b).join(' or ')}, it is too high`; }
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {
@@ -1413,7 +1419,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
 
   /** The screen opened: listen at once. A session's ticks and pairs last TICK_KEEP_MIN minutes after the last tick. */
   function listen() {
-    if (Date.now() - tickAt > TICK_KEEP_MIN * 60e3) { tunedNow.clear(); pairs.clear(); settledBy.clear(); suggest = null; refAsk = null; refDeclined = false; fifth = null; tr.mem.forget(); }
+    if (Date.now() - tickAt > TICK_KEEP_MIN * 60e3) { tunedNow.clear(); wasTuned.clear(); pairs.clear(); settledBy.clear(); suggest = null; refAsk = null; refDeclined = false; fifth = null; tr.mem.forget(); }
     want = true; start();
   }
 
