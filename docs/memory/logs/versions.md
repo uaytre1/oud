@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 979 | 2026-12-23 | In time says how many notes were right after a clean round | ROUND_COUNT | restore/before-979 |
 | 978 | 2026-12-23 | Noisy room, a switch in Settings, off at first | OUD_EAR | restore/before-978 |
 | 977 | 2026-12-23 | A string turned far too high no longer hears Tighten | FAR_HIGH | restore/before-977 |
 | 976 | 2026-12-23 | Talk leaves no string's name behind in the tuner | CALM_OLD | restore/before-976 |
