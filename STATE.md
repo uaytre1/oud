@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.963 (Claude, live since 25 December 2026, 06:45)
+## Live now: build 2026-12-23.964 (Claude, live since 25 December 2026, 06:55)
+- Only from 50 cents too high on, and only when the string above has no tick yet. `LOOSEN_SURE` (js/tuner.js). Not on a real phone.
+- The reviewer's 244 plucks: wrong direction 3 -> 0; of the 88 that were 100 cents off, an order for the wrong string 3 -> 0, asked 7 -> 10.
+- Way back: the restore tag before-964, or its switch off.
+
+## Before that: build 2026-12-23.963 (Claude, live since 25 December 2026, 06:45)
 - 1 A right low دو on string 6, its peg tapped: the app asks "Low دو on string 6?" (it said "Tighten, 501 cents low"). 2 A string that has its tick and is then turned far too high sounds like the next one, low: the cents stay, the word is "Too low" and the hint names the other string. 3 The octave check names the string that is further from its own note. 4 A string exactly 300 cents too high is asked about.
 - Found by a fresh reviewer who was told nothing, on made clips of real plucks through the app's own page. `TIGHTEN_SURE` (js/tuner.js). Not on a real phone, no real oud.
 - 384 to 391 plucks that were right or too high: "Tighten" shown 11 times -> 0. All 244 plucks of the main set: named right 204 -> 205, answer after 0.22 s as before.
