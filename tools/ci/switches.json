@@ -339,6 +339,7 @@
  "tuner.js LOW5_ASK": true,
  "tuner.js TIGHTEN_SURE": true,
  "tuner.js LOOSEN_SURE": true,
+ "tuner.js CALM_NAME": true,
  "tuner.js ANY_NOTE": true,
  "tuner.js MIC_BACK": true,
  "tuner.js TUNER_RETURN": true,
