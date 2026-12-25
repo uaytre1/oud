@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.964 (Claude, live since 25 December 2026, 06:55)
+## Live now: build 2026-12-23.965 (Claude, live since 25 December 2026, 06:57)
+- A string that is too weak to settle still gets its name after 0.35 s, a tapped string keeps it always. `CALM_NAME` (js/tuner.js). Not on a real phone.
+- 90 made sounds (talk, claps, taps): a string's name shown 51 -> 16 times, for half a second or longer 23 -> 0. The 244 plucks: named right 206 (204 before), answer after 0.22 s as before; one very soft pluck in noise is no longer shown.
+- Way back: the restore tag before-965, or its switch off.
+
+## Before that: build 2026-12-23.964 (Claude, live since 25 December 2026, 06:55)
 - Only from 50 cents too high on, and only when the string above has no tick yet. `LOOSEN_SURE` (js/tuner.js). Not on a real phone.
 - The reviewer's 244 plucks: wrong direction 3 -> 0; of the 88 that were 100 cents off, an order for the wrong string 3 -> 0, asked 7 -> 10.
 - Way back: the restore tag before-964, or its switch off.
