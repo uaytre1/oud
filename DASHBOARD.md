@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.971
+## 2026-12-25 (Claude): live 2026-12-23.972
+- 972: After a clean round at 50 % the loop goes on at 60 %, but after closing the app In time offered 50 % again: only a round at 80 % or more was read as passed. Now it opens where your last clean round had led.
 - 971: In Slowly a quick note is passed over when the pick fits the note after it, so the lesson never waits for the microphone. A wrong سي♮ for a quick ري fitted the سي♭ after it (99 cents off), and ري got a ✓. The next note must now be nearer than 60 cents.
 - 970: In time with Loop on said only "Watch دو", whether the note was wrong or not heard, and nothing at all after a silent round. Now: "Heard ري · play دو", "دو not heard", or "Nothing heard · move closer".
 - 969: On the page of a song without a recording the round play button opened Listen and stayed silent; only a second tap played. Now the first tap plays, and one more tap stops.

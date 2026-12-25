@@ -32,7 +32,11 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.971 (Claude, live since 25 December 2026, 07:11)
+## Live now: build 2026-12-23.972 (Claude, live since 25 December 2026, 08:58)
+- A line counts as learned as before (clean at 80 %). A round that was not clean opens at its own speed, as before. Tried in the real page: clean at 50 % > "Start · 60%", not clean > "Start · 50%". `SPEED_KEPT` (js/lesson-plan.js `openSpeed`). Not on a real phone.
+- Way back: the restore tag before-972, or its switch off.
+
+## Before that: build 2026-12-23.971 (Claude, live since 25 December 2026, 07:11)
 - `PASS_SURE` (js/analyze.js `passFits`, asked in js/app.js `waitNote`). Not on a real phone.
 - 54 real Slowly takes played through the lesson before and after: the same 365 right notes and 292 mistakes, tick for tick.
 - Way back: the restore tag before-971, or its switch off.
