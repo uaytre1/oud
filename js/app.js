@@ -29,7 +29,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, roundLine, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
@@ -4200,7 +4200,7 @@ const practice = {
       }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine.replace(/^Heard (.+) · play (.+)$/, '$1, not $2') : ''}`); again(slowerThan(speed), true)(); }
       else if (followed) { again(speed, true)(); }
-      else { if (clean && speed < 1) loopSay(`${watch ? `${watch.replace(/^Heard (.+) · play (.+)$/, '$1, not $2')} ·` : CLEAN_TRUE && !allOk ? 'Good!' : 'Clean!'} Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
+      else { if (clean && speed < 1) loopSay(watch ? `${watch.replace(/^Heard (.+) · play (.+)$/, '$1, not $2')} · Faster: ${pct(fasterThan(speed))}` : roundLine(!CLEAN_TRUE || allOk, okN, counted.length, pct(fasterThan(speed)))); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean && FIX_FIRST && s.notes < 80 && fixKsA.length) repeat.start(() => drillOn(fixKsA), 2, `Fix it: ${fixNamesA}`);   // L2: the countdown on Fix it
     else if (!clean) repeat.start(again(speed), 2);
   },

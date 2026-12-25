@@ -88,6 +88,11 @@ export const openSpeed = (best, faster) => (!best ? 0.5 : best.pass || (SPEED_KE
 // ROUND_SAYS (25 December 2026, a fresh reviewer): after an In time round the loop said only "Watch دو", for a wrong note and for one not heard alike, and
 // after a silent round nothing. Now "Heard ري · play دو" (the words of Slowly), "دو not heard", "Nothing heard · move closer". OFF (false) = build 969.
 export const ROUND_SAYS = true;
+// ROUND_COUNT (25 December 2026, a fresh reviewer: 9 of 70 results gave no reason): a clean round in the loop said only "Clean! Faster: 60%". Now "Clean! 7 of 7 · Faster: 60%".
+// OFF (false) = build 978.
+export const ROUND_COUNT = true;
+/** the loop's line after a clean round. all: every counted note right; right, of: the count; next: the next speed in words */
+export const roundLine = (all, right, of, next) => `${all ? 'Clean!' : 'Good!'} ${ROUND_COUNT && of > 0 ? `${right} of ${of} · ` : ''}Faster: ${next}`;
 /** heard: the name of what sounded, asked: the note of the line */
 export const heardPlay = (heard, asked) => (ROUND_SAYS && heard && heard !== asked ? `Heard ${heard} · play ${asked}` : `Watch ${asked}`);
 /** the note to name after a round: items and extras (sounds that fit no note) as analyzeTake gives them. A wrong one before one not heard,
