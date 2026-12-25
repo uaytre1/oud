@@ -55,6 +55,24 @@ Numbers here were measured; each says when and on what. Change the code and this
   knock notes 18 -> 3; seed 7 (no slide notes left there) unchanged; plucks, soft, ring unchanged; Player 1, Player 2, his
   upload within the replay's noise; his 4 Slowly takes: accepted real strokes 19 = 19; Slowly 40/40, 26/26, 63/63 in three runs.
 
+## The ear for a noisy room, OUD_EAR (2026-12-24, OFF; `js/oud-ear.js`, `_out`, `_second` and `_wear` in `js/audio.js`; only Slowly)
+- What it does: it looks at the thin lines of a string (0.17 s looks) against a floor of the room learned line by line over 4 s, and asks
+  forty small trees whether a string was struck. Open, it finds plucks the detector misses under a noise, and a note at another pitch
+  becomes a mistake only when there was a string. The detector itself is unchanged.
+- **The form to publish: a "Noisy room" switch in Settings, off at first.** Off = no tap and no ear, the app before it.
+- Measured on his single plucks (64 places, repetitions 1 and 2) over eight open noises at -12 to +12 dB, 5,120 cases, seeds 11 and 12, the
+  judge fitted without the noise it is tested on. Today -> with the switch: right 63.6 -> 77.7 % (gain 12.4 to 16.0 points, 95 %), mistakes
+  shown 4,915 -> 1,240, false advances 608 -> 548. At +12 dB alone 34.1 -> 50.4 %. Fan 42.8 -> 83.8 %, television 52.5 -> 63.9 %.
+- Four noises nothing was fitted on (cafe, vacuum, washing machine, other knocks; 512 cases): 60.2 -> 85.5 %, mistakes 158 -> 18.
+- His 54 quiet Slowly takes with the switch ON: ticks 291 -> 306, mistakes 107 -> 87; two takes lose one tick each. So it is not for a quiet room.
+- **By itself (EAR_AUTO, off):** opens when the floor (120-2500 Hz) stays over -40 for 8 s, shuts after 6 s under -44. None of the 54 quiet
+  takes opens it (a phone that hears 4 dB louder would open 3). Right 73.2 %, but mistakes 4,915 -> 2,660 where half was asked, and a second
+  oud keeps over a third of its mistakes: it stays shut in softer talk, a phone's speaker, drums and knocks.
+- **Knocks, KNOCK_GONE** (only while the ear is open): a click rise of 20 dB or more and over 14 dB gone after 60-150 ms = a knock, never a
+  note. With the switch: false advances 14 -> 5, right 562 -> 584 of 640. Made knocks only, not his own.
+- Weak spots: a second oud is an oud (mistakes 1,981 -> 559, false advances only 230 -> 203, which chance could give).
+- Not tried on a phone.
+
 ## Quarter tones (2026-11-22)
 - Players measured from videos put مي half-flat at 51.3 (MIDI), about 20 cents under the exact quarter tone.
 - The owner's take put it at 51.5–51.7 (the textbook spot) once he found it, and at 52.2 (natural Mi) before.

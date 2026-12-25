@@ -292,6 +292,7 @@ export class Listener {
     if (this.running && this.stream?.getAudioTracks().some(track => track.readyState === 'live')) {
       const ac = audioCtx();
       if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {});
+      this._wear();
       return true;
     }
     if (this.running) this.stop();
@@ -334,6 +335,7 @@ export class Listener {
             this.attackNode?.disconnect(); this.attackNode = null; this.attackBuf = null;
           }
         }
+        this._wear();
         // every session starts clean: nothing "still ringing" from the last one
         this.frames = []; this.pending = null; this.lastNote = null; this.lastPickT = null; this.nonPick = []; this.holdWait = []; this.knockT = null;
         this.legRun = 0; this.legSum = 0; this.log = { onsets: [], frames: [] };
@@ -384,7 +386,8 @@ export class Listener {
     this.starting = null; this.running = false;
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
     if (this.node) { this.node.onprocessorerror = null; this.node.port.onmessage = null; this.node.port.close(); }
-    for (const node of [this.src, this.node, this.sink, this.attackNode, ...(this.lowNodes || [])]) if (node) node.disconnect();
+    for (const node of [this.src, this.node, this.sink, this.attackNode, this.earTap, ...(this.lowNodes || [])]) if (node) node.disconnect();
+    this.earTap = null; this.earBuf = null; this.earHold = null; this.earSaid = null;
     this.attackBuf = null; this.attackNode = null; this.lastAttack = null;
     this.lowNodes = null; this.nonPick = []; this.holdWait = [];
     this.stream = null; this.node = null; this.src = null; this.sink = null;
@@ -405,15 +408,17 @@ export class Listener {
       this.onFrame && this.onFrame(m);
       this._collect(m);
       this._legato(m);
+      if (this.earTap) this._second();
       // WEAK_PLUCKED: a voice-flagged weak note waits until its hold window is full, then goes out with its hold
       while (this.holdWait && this.holdWait.length && m.t > this.holdWait[0].n.t + HOLD_TO) {
         const n = this.holdWait.shift().n; n.hold = +holdShare(n.t, this.frames).toFixed(2); n.plucked = !n.echo && !n.afterKnock && n.hold >= HOLD_MIN;
         if (!n.plucked) (this.nonPick ||= []).push({ t: n.t, midi: n.midi });
-        this.onWeak && this.onWeak(n);
+        this._outWeak(n);
       }
     } else if (m.type === 'click') {
       if (this.pending && Math.abs(this.pending.t - m.t) < 1e-6) this.pending.rise = m.rise;
       else if (this.lastNote && Math.abs(this.lastNote.t - m.t) < 1e-6) this.lastNote.rise = m.rise;
+      if (this.earTap) this.ear.click(m.t, m.rise);
     } else if (m.type === 'onset') {
       if (this.log.onsets.length < 1000) this.log.onsets.push([+m.t.toFixed(3), +m.strength.toFixed(1), +m.db.toFixed(1)]);
       this.onOnset && this.onOnset(m);   // raw picks (the tremolo meter counts them); does not change note detection
@@ -459,7 +464,7 @@ export class Listener {
       if (why === 'knock' || why === 'fall' || n.afterKnock) this.knockT = p.t;
       if (!n.plucked) this.nonPick.push({ t: p.t, midi });   // only a sound that is not a pick can be answered by the strings
     }
-    this.onWeak && this.onWeak(n);
+    this._outWeak(n);
   }
 
   _guard(p, midi, lvl) {
@@ -590,7 +595,65 @@ export class Listener {
     this.lastNote = n;
     this.lastPickT = p.t;
     this.nonPick = []; this.knockT = null;   // WEAK_PLUCKED: a pick between ends the echo of an earlier non-pick sound
+    this._out(n);
+  }
+
+  // OUD_EAR (js/oud-ear.js): a second tap on the raw sound for the ear in `this.ear`; taken off again when there is none, also while the
+  // microphone runs on from one take to the next. Without an ear, and with a closed one, the microphone works as before
+  _wear() {
+    if (!this.ear) { if (this.earTap) { this.earTap.disconnect(); this.earTap = null; this.earBuf = this.earHold = this.earSaid = null; } return; }
+    if (this.earTap || !this.src) return;
+    try {
+      const ac = audioCtx(), tap = ac.createAnalyser(); tap.fftSize = 32768; tap.smoothingTimeConstant = 0; this.src.connect(tap).connect(this.sink);
+      this.earTap = tap; this.earBuf = new Float32Array(tap.fftSize); this.earAt = 0; this.earHold = []; this.earSaid = []; this.ear.reset(ac.sampleRate);
+    } catch (_) { this.earTap?.disconnect(); this.earTap = null; }
+  }
+  // OUD_EAR (without `ear` a note goes straight out): the pitches the lesson waits for now
+  // (what was told before a new question has answered the old one: the same pluck never answers twice)
+  // match = the lesson's own test (is this pitch the asked note?), so that the ear never doubts what the lesson would tick for another reason
+  ask(midis, match = null) { if (this.ear) { this.ear.tuned(REF); this.ear.ask(midis); this.earMatch = match; for (const q of this.earSaid || []) q.old = true; } }
+  // While the ear is closed (any room that is not loud) every note goes straight out, as without it. Open: while a note is asked, a note at another
+  // pitch (a mistake, if it is one) first gets a second opinion: is there an oud string of that pitch at all? In a loud room the asked note
+  // gets it too. The first look is there by the time the note is known, so a clear pluck goes out at once
+  _out(n) {
+    if (this.earTap) {
+      this.ear.note(n, 2); if (this._gone(n)) { this.onWeak && this.onWeak({ ...n, weak: true, why: 'gone', plucked: false }); return; }   // KNOCK_GONE
+      if (this.ear.open && this.ear.want.length && (this.ear.strict() || !this._asked(n))) { this._hold(n); return; } this._told(n); this.ear.sure(n.midi, n.t);
+    }
     this.onNote && this.onNote(n);
+  }
+  _gone(n) { if (!this.ear.open || !this.ear.want.length || !(n.rise >= 20)) return false; this.earTap.getFloatTimeDomainData(this.earBuf); return this.ear.gone(n, this.earBuf, audioCtx().currentTime); }   // a knock on the wood
+  _hold(n, weak = false) { this.earHold.push(weak ? { ...n, held: 'weak' } : n); this.earAt = -1; this._second(); }
+  // A weak note may answer too (it counts when it was plucked), so the asked one gets the same second opinion; in a loud room any other is noise
+  _outWeak(n) {
+    if (this.earTap) { this.ear.note(n, n.plucked === false ? .5 : 1); if ((n.plucked !== false || n.why === 'knock') && this._gone(n)) n = { ...n, plucked: false, why: 'gone' }; else if (n.plucked !== false && !this.ear.open) this._told(n); else if (n.plucked !== false) { if (this.ear.want.length && this._asked(n) && this.ear.strict()) { this._hold(n, true); return; } if (this.ear.want.length && this.ear.loud()) n = { ...n, plucked: false, why: 'noise' }; else this._told(n); } }
+    this.onWeak && this.onWeak(n);
+  }
+  _asked(n) { return this.earMatch ? !!this.earMatch(n.midi) : this.ear.want.some((m) => [0, 12, -12].some((k) => Math.abs(n.midi - m - k) < 0.6)); }
+  _told(n) { this.earSaid.push({ t: n.t, midi: n.midi }); if (this.earSaid.length > 24) this.earSaid.shift(); }
+  _second() {
+    const now = audioCtx().currentTime; if (now - this.earAt < 0.018) return; this.earAt = now;
+    this.earTap.getFloatTimeDomainData(this.earBuf);
+    const same = (a, b) => [0, 12, -12].some((k) => Math.abs(a - b - k) < 0.6), J = this.ear.judge, found = this.ear.hear(this.earBuf, now);
+    for (const f of found) {
+      if (f.p < J.no && this.ear.gone({ t: f.t, rise: this.ear.clicked(f.t) }, this.earBuf, now)) continue;   // KNOCK_GONE
+      this.earHold = this.earHold.filter((n) => Math.abs(n.t - f.t) >= 0.1 || same(n.midi, f.midi));   // it read the noise, the string says otherwise
+      const held = this.earHold.find((n) => Math.abs(n.t - f.t) < 0.12);
+      if (held && !this.earSaid.some((q) => q.old && Math.abs(q.t - f.t) < 0.12)) { this.earHold = this.earHold.filter((n) => n !== held); this._told(held); if (f.p > J.no) this.ear.sure(held.midi, held.t); this.onNote && this.onNote({ ...held, ear: f.p }); continue; }
+      if (this.earSaid.some((q) => Math.abs(q.t - f.t) < 0.12 && (q.old || same(q.midi, f.midi)))) continue;
+      const n = { t: f.t, midi: f.midi, spread: 0.5, conf: 1 / (1 + Math.exp(-f.p)), legato: false, strength: null, rise: null, lvl: null, ear: f.p };   // spread: no advice on cents from this ear
+      this._told(n); this.onNote && this.onNote(n);
+    }
+    if (!this.ear.open && this.earHold.length) { const H = this.earHold; this.earHold = []; for (const { held, ...m } of H) { this._told(m); if (held) this.onWeak && this.onWeak(m); else this.onNote && this.onNote(m); } }   // the room went quiet: nothing waits
+    // what the detector read: at the asked pitch the ear's own bar decides, at any other pitch it must be surer (a mistake is told only
+    // when it was one). While it is not sure yet, the note waits for the next look, at most about 0.4 s
+    for (const n of [...this.earHold]) {
+      const v = this.ear.vote(n.midi, n.t); if (!v && now - n.t < 0.7) continue;
+      const want = this._asked(n), yes = v && v.p >= (want ? this.ear.bar() : J.no + (v.last ? 0 : J.early || 0)) - this.ear.ease();   /* a mistake told early must be surer still: the asked note may be on its way */ if (!yes && v && !v.last) continue;
+      this.earHold = this.earHold.filter((q) => q !== n);
+      const { held, ...m } = n; if (yes && (want || this.ear.mistake(n.t))) { this._told(n); if (want && v.p > J.no) this.ear.sure(n.midi, n.t); if (held) this.onWeak && this.onWeak({ ...m, ear: v.p }); else this.onNote && this.onNote({ ...m, ear: v.p }); }
+      else this.onWeak && this.onWeak({ ...m, weak: true, why: 'noise', plucked: false, ear: v ? v.p : null });   // heard, but no oud string: never a mistake, never a tick
+    }
   }
 
   // A new note without a new pick (a slide or hammer-on): pitch moves and stays.

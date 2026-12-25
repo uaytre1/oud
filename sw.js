@@ -90,6 +90,7 @@ const ASSETS = [
   "js/same-wasm.js",
   "js/ear-worker.js",
   "js/oud-gate.js",
+  "js/oud-ear.js",
   "js/boot.js",
   "js/errlog.js",
   "js/path.js",
