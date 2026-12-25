@@ -1,5 +1,6 @@
 {
  "analyze.js OWN_LOW.ON": true,
+ "analyze.js PASS_SURE": true,
  "analyze.js HONEST_GRADE": true,
  "analyze.js TREM_ALONG": true,
  "analyze.js TREM_HEARD": true,

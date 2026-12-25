@@ -12,7 +12,7 @@ import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNote
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
 import { DOZAN, REF_MIN, REF_MAX, REF_NEAR, shiftOf, recordingShift, recordingFits, tuningHeard, stringLow, saysOtherwise, appOudSays } from './ref-tuning.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, ownLow, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, passFits, ownLow, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
@@ -3687,7 +3687,7 @@ const practice = {
       for (let k = 1; k <= 2; k++) {
         const ahead = this.list[this.wi + k];
         if (!ahead || !fast(this.wi + k - 1)) break;
-        if (pitchMatch(p.midi, ahead)) {
+        if (passFits(p.midi, ahead)) {   // PASS_SURE
           for (let j = 0; j < k; j++) { this.fastPassed = (this.fastPassed || 0) + 1; this.left = 1; this.advance(); }
           return this.waitNote(p);
         }
