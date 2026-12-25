@@ -469,6 +469,11 @@ export const TURN_LIVE = true, TURN_N = 5, TURN_OFF = 5, TURN_REST = 0.3, TURN_E
 export const ASK_LESS = true, ASK_FROM = 50;
 const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
+// FAR_HIGH (25 December 2026, a third fresh reviewer): a string that has its tick and is then turned 330 to 400 cents too high sounded like the next one, low, and heard
+// "Tighten". Among the strings with a tick the look-alikes now reach up to FAR_MAX cents: "Too low" and the hint, no order and no question. OFF (false) = build 976.
+export const FAR_HIGH = true, FAR_MAX = 420;
+/** strings with a tick that would sound like string s, `cents` low, by being more than LIKE_MAX and at most FAR_MAX too high */
+export const farHigh = (strings, s, cents, ticked = () => false) => (FAR_HIGH && cents <= -IN_TUNE ? strings.filter((x) => x.midi < s.midi && ticked(x.n) && (s.midi - x.midi) * 100 + cents > LIKE_MAX && (s.midi - x.midi) * 100 + cents <= FAR_MAX) : []);
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)))) : []);
 
@@ -1281,7 +1286,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b), at: tr.onsetT }; return askView(); }
       if (TUNE_NEW.WHOLE && ask && ask.at === tr.onsetT && ask.guess === s.n && !tr.locked && !refAsk && word === '↑ Tighten') return askView();   /* asked once in this pluck: the question stays, also when the pitch trembles round a limit */
       ask = null;
-      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, undefined, v.oct).filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
+      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? [...lookAlikes(tr.strings, s, val, undefined, v.oct), ...farHigh(tr.strings, s, val, (n) => tunedNow.has(n))].filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
       if (T.length) { word = 'Too low'; hint = `If it is string ${T.map((x) => x.n).sort((a, b) => a - b).join(' or ')}, it is too high`; }
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {
