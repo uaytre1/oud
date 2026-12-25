@@ -15,7 +15,7 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 | `style.css` | Theme tokens (dark default, light via prefers-color-scheme), layout, phone and iPad rules |
 | `style-tuner.css` | Tuner styles (tuner.css merged in, 2026-12-12); the other `style-*.css` files are one screen each |
 | `js/app.js` | Screens, routing, lesson steps, practice engine, settings, takes sheet. Sections marked `// ----` |
-| `js/tuner.js` | Tuner logic (string detection, cents, needle) |
+| `js/tuner.js` | Tuner logic (string detection, cents, needle). Behind `TUNE_NEW` (off): `PLUCK`, which string is new after the pick; `WHOLE` (`OudMemory`), which string of an oud that lies low as a whole; `LEAD`, Guide goes on by itself. Page trial: localStorage `oudcoach.tune` = `PLUCK,WHOLE,LEAD` |
 | `js/audio.js` | Two separate parts: `Listener` (mic → picks + pitch → notes) and the oud sound (synth, `playNote`, `renderOffline`) |
 | `js/detector-worklet.js` | AudioWorklet: pick (onset) detection with a "click" measure, YIN pitch frames |
 | `js/analyze.js` | Judging a take: alignment, tempo, pitch rules (`pitchMatch`), timing, tips |

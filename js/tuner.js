@@ -56,6 +56,13 @@ const falseLow = (c) => c.oddDb != null && (c.k === 2 ? TUNE_HALF_CHECK && c.odd
 // BEAT_HOLD: a wobbling pair swells again and looks like a new pluck; the warning stays 1.5 s, and after such a swell or a new
 // pluck until the string has rung BEAT_CLEAR s without a wobble (it flashed and went back to "in tune" before).
 export const TUNE_PAIR_BEAT = true, BEAT_PROM = 8.5, BEAT_MIN_C = 13, BEAT_MAX_C = 35, BEAT_REPEAT = 0.25, BEAT_HOLD = 1.5, BEAT_CLEAR = 1;
+// TUNE_NEW (24 December 2026): the shelved one-pluck tuner of 22 December joined with today's. All false = build 940.
+// PLUCK: a pluck belongs to the string that is NEW in the sound after the pick, not to what rings; nothing else is named or ticked until the next pick.
+// WHOLE (needs PLUCK): the pitches heard so far say which string a sound is on an oud that lies low as a whole; a command only when the direction is sure.
+// LEAD: "Guide me string by string" goes on to the next string by itself after a tick.
+// To try them on a page: localStorage 'oudcoach.tune' = 'PLUCK,WHOLE,LEAD', then reload.
+export const TUNE_NEW = { PLUCK: false, WHOLE: false, LEAD: false };
+try { const w = (localStorage.getItem('oudcoach.tune') || '').split(','); for (const k in TUNE_NEW) if (w.includes(k)) TUNE_NEW[k] = true; } catch (_) { /* no storage (Node, private mode) */ }
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
 // when all strings sit low together). hzToMidi above stays at 440 for the sample recorder.
@@ -67,12 +74,12 @@ export const latinName = (midi) => { const r = Math.round(midi); return LATIN[((
 const median = (a) => { const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 
 // ---------------------------------------------------------------- one frame
-const MIN_F = 55, MAX_F = 1100;                  // period search range (open strings are 73–262 Hz)
+const MIN_F = 55, MIN_F_LOW = 49, MAX_F = 1100;                  // period search range (open strings are 73–262 Hz; WHOLE: a low دو three half steps down is 55)
 const DEC_RATE = 12000;                          // YIN runs on a copy decimated to about this rate
 const WIN = 0.042;                               // integration window, seconds
 const geo = (sr) => {
   const D = Math.max(1, Math.round(sr / DEC_RATE)), fs = sr / D;
-  const tMax = Math.ceil(fs / MIN_F) + 2, tMin = Math.max(2, Math.floor(fs / MAX_F)), W = Math.round(WIN * fs);
+  const tMax = Math.ceil(fs / (TUNE_NEW.WHOLE ? MIN_F_LOW : MIN_F)) + 2, tMin = Math.max(2, Math.floor(fs / MAX_F)), W = Math.round(WIN * fs);
   return { D, fs, tMax, tMin, W, n: W + tMax + 2 };
 };
 /** Samples analyzeFrame needs (use an AnalyserNode with at least this fftSize). */
@@ -206,6 +213,187 @@ function refine(x, guess, D, Wf) {
   return lo - 1 + m + off;
 }
 
+// ---- PLUCK: which string was PLUCKED = what is new in the sound after the pick
+// The period reader above names whatever rings: after high صول an octave string ringing along, or two strings ringing together
+// that share a deeper period (صول with دو reads as a low دو nobody played). So the pick itself is looked at: the sound map
+// (85 ms, steps of 12 Hz) after the pick, minus three times the map from just before it, is matched with the partials of every
+// pitch from 33 to 66.5. Prototype on a third of the open real plucks: right string 94-97 % at 0.16-0.2 s, also with another
+// string ringing as loud or twice as loud (build 927's own reading: 24 of 36).
+// Who was plucked is a vote, not one moment (23 December: 8 short, scraped or doubled plucks were lost). From VOTE_FROM s after the pick every
+// frame says which pitch is new; the steadiest answer has it, a loud frame counts more (a slow attack: 0.1 s of scrape before the string). The period reader is the second witness: a pluck ALONE dB above all before it is
+// named early when both agree, or when the period is very clear for 5 frames and the map said the same twice (alone it can sit an octave too high); a period that stays on the last string's pitch through a
+// new pick is that string again. When the vote is empty at LOOSE_AT the period reader names it, without credit for a tick.
+const VOTE_FROM = 0.03, ALONE = 15, OWN_EARLY = 0.06, LOOSE_AT = 0.16, CLOSE = 1.2, CLEAR = 0.15, SOLID = 0.08;
+const LOW_TILL = 0.3, LOW_LOOKS = 5;
+const NEW_SURE = 0.7, NEW_LOUD = -2, OWN_PARTS = -10;   // PICK_AHEAD, a pick without a jump in loudness: how well the rest fits a string, how loud it is on that string's partials against what was carried on (dB)
+const OWN_AT = 0.16, OWN_LAST = 0.5, OWN_NEAR = 1, SOFT_NEAR = 1.2, CLICK_MIN = 9, CLICK_SURE = 16, JUMP_SURE = 14;   // s after the pick; semitones round the plucked pitch; dB above 2 kHz (twice); dB without a click
+const MAP_N = 1024, MAP_TOP = 1100, PICK_LO = 33, PICK_LOW = 31.5, PICK_HI = 66.5, NEW_OVER = 3;
+let tw = null;
+/** Power per bin (bins of sr / D / 1024 Hz up to 1.1 kHz) of the newest 1024 decimated samples. */
+export function soundMap(x, sr) {
+  const { D, fs } = geo(sr), n = MAP_N, N = x.length;
+  if (!tw || tw.n !== n) { tw = { n, c: new Float64Array(n / 2), s: new Float64Array(n / 2), h: Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1))), re: new Float64Array(n), im: new Float64Array(n) }; for (let i = 0; i < n / 2; i++) { tw.c[i] = Math.cos((2 * Math.PI * i) / n); tw.s[i] = -Math.sin((2 * Math.PI * i) / n); } }
+  const { re, im, c, s, h } = tw;
+  for (let i = 0; i < n; i++) { const j = N - (n - i) * D; re[i] = j >= 0 ? x[j] * h[i] : 0; im[i] = 0; }
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { const q = re[i]; re[i] = re[j]; re[j] = q; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1, step = n / len;
+    for (let i = 0; i < n; i += len) for (let k = 0; k < half; k++) {
+      const u = i + k, v = u + half, a = c[k * step], b = s[k * step], tr = re[v] * a - im[v] * b, ti = re[v] * b + im[v] * a;
+      re[v] = re[u] - tr; im[v] = im[u] - ti; re[u] += tr; im[u] += ti;
+    }
+  }
+  const hz = fs / n, p = new Float64Array(Math.ceil(MAP_TOP / hz) + 2), g = 4 / (n * n);
+  for (let i = 0; i < p.length; i++) p[i] = (re[i] * re[i] + im[i] * im[i]) * g;
+  p.hz = hz;
+  return p;
+}
+/** The pitch whose partials best explain what is new since `pre` (null = everything): { m, s, at(midi) }; s = strength of the match. */
+export function newPick(map, pre, shift = 0, over = NEW_OVER) {
+  const hz = map.hz, a = new Float64Array(map.length); let top = 0;
+  for (let i = 0; i < a.length; i++) { const v = map[i] - (pre ? over * pre[i] : 0); if (v > 0) { a[i] = v ** 0.35; if (a[i] > top) top = a[i]; } }
+  if (!top) return null;
+  const val = (f) => { const b = f / hz, i = Math.floor(b), r = b - i; return i + 1 < a.length ? a[i] * (1 - r) + a[i + 1] * r : 0; };
+  const score = (m) => {   /* partials found minus what lies between them; per root of their number, so neither the octave below nor above wins by counting */
+    const f = 440 * 2 ** ((m + shift - 69) / 12); let u = 0, k = 0;
+    for (let h = f; h <= 1000; h += f) { if (h < 75) continue; u += val(h) - 0.5 * (val(h - f / 2) + val(h + f / 2)); k++; }
+    return k ? u / Math.sqrt(k) / top : 0;
+  };
+  let m = 0, s = 0;
+  for (let q = TUNE_NEW.WHOLE ? PICK_LOW : PICK_LO; q <= PICK_HI; q += 0.1) { const v = score(q); if (v > s) { s = v; m = q; } }
+  return s > 0 ? { m, s, at: score } : null;
+}
+
+// ---- PICK_AHEAD: what rings goes on as it was, what is left over is new (23 December)
+// "The map after minus three times the map before" loses a string that is plucked again: its new sound lies where its old sound was (quick
+// plucks over ringing strings: 61 of 72 named right). But a ringing string is predictable and a plucked one is not: from the 0.36 s before the
+// pick the sound is carried on (linear prediction, Burg) and taken away from what is really heard. The rest is matched with the partials: 72 of 72,
+// a new string 215 of 216 (rig/ahead.mjs). Nothing here grows with ringing. Needs fr.wave (the last 0.68 s); without it, or with nothing
+// ringing before the pick, the old way counts. Only with PLUCK.
+const PICK_AHEAD = true;
+const AH = { RATE: 3000, GUARD: 0.06, PRE: 0.36, MIN: 0.12, WIN: 0.15, ORDER: 220, KEEP: 0.1 };
+let ahT = null;
+/** x (newest sample last) from `from` to `to` seconds before its end, at about 3 kHz: { y, fs }. */
+function lowWave(x, sr, from, to) {
+  const D = Math.max(1, Math.round(sr / AH.RATE)), n = 8 * D + 1;
+  if (!ahT || ahT.D !== D) { const c = 0.42 / D, w = new Float64Array(n); let q = 0; for (let i = 0; i < n; i++) { const u = i - (n - 1) / 2; w[i] = (0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 1)) / (n + 1))) * (u ? Math.sin(2 * Math.PI * c * u) / (Math.PI * u) : 2 * c); q += w[i]; } for (let i = 0; i < n; i++) w[i] /= q; ahT = { D, w }; }
+  const w = ahT.w, h = (n - 1) / 2, a = Math.round(x.length - from * sr), N = Math.floor((Math.round(x.length - to * sr) - a) / D), y = new Float64Array(Math.max(0, N));
+  for (let i = 0; i < N; i++) { const c = a + i * D - h; let v = 0; for (let j = 0; j < n; j++) { const k = c + j; if (k >= 0 && k < x.length) v += x[k] * w[j]; } y[i] = v; }
+  return { y, fs: sr / D };
+}
+/** The prediction of y from its own past: P numbers. */
+function burg(y, P) {
+  const N = y.length, f = Float64Array.from(y), b = Float64Array.from(y), a = new Float64Array(P + 1), q = new Float64Array(P + 1); a[0] = 1;
+  for (let m = 1; m <= P; m++) {
+    let u = 0, d = 1e-30; for (let n = m; n < N; n++) { u += f[n] * b[n - 1]; d += f[n] * f[n] + b[n - 1] * b[n - 1]; }
+    const k = (-2 * u) / d; q.set(a); for (let i = 1; i <= m; i++) a[i] = q[i] + k * q[m - i];
+    for (let n = N - 1; n >= m; n--) { const F = f[n], B = b[n - 1]; f[n] = F + k * B; b[n] = B + k * F; }
+  }
+  return a;
+}
+/** Power per bin of a short piece at rate fs, up to 1.1 kHz (as soundMap, finer steps). */
+function mapOf(y, fs) {
+  const n = 1024, L = Math.min(n, y.length), hz = fs / n, p = new Float64Array(Math.ceil(MAP_TOP / hz) + 2), re = new Float64Array(n), im = new Float64Array(n); let ws = 0;
+  for (let i = 0; i < L; i++) { const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (L - 1)); re[i] = y[y.length - L + i] * w; ws += w; }
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { const q = re[i]; re[i] = re[j]; re[j] = q; } }
+  for (let len = 2; len <= n; len <<= 1) { const h = len >> 1; for (let k = 0; k < h; k++) { const c = Math.cos((-2 * Math.PI * k) / len), s = Math.sin((-2 * Math.PI * k) / len); for (let i = k; i < n; i += len) { const v = i + h, tr = re[v] * c - im[v] * s, ti = re[v] * s + im[v] * c; re[v] = re[i] - tr; im[v] = im[i] - ti; re[i] += tr; im[i] += ti; } } }
+  for (let i = 0; i < p.length; i++) p[i] = ((re[i] * re[i] + im[i] * im[i]) * 4) / (ws * ws);
+  p.hz = hz; return p;
+}
+/** x: the last 0.6 s and more (newest sample last); the pick was `age` s ago; `quiet`: the sound may only be used from so many seconds before the
+    pick on (a pluck before it). A: kept between the frames of one pick. Returns { rest, was, share }: the maps of what is new and of what was
+    carried on, and their loudness against each other (dB); null when there is too little sound before the pick. */
+export function newSound(x, sr, age, quiet = AH.PRE, A = {}, win = AH.WIN) {
+  const cut = age + AH.GUARD, pre = Math.min(AH.PRE, quiet - AH.GUARD, x.length / sr - cut - 0.03); if (pre < AH.MIN) return null;
+  const { y, fs } = lowWave(x, sr, cut + pre, cut), all = lowWave(x, sr, cut, 0).y, P = A.a ? A.a.length - 1 : Math.min(AH.ORDER, Math.floor(y.length * 0.45)), a = (A.a ||= burg(y, P)), M = all.length, z = new Float64Array(P + M);
+  for (let i = 0; i < P; i++) z[i] = y[y.length - P + i];
+  for (let i = P; i < P + M; i++) { let v = 0; for (let j = 1; j <= P; j++) v -= a[j] * z[i - j]; z[i] = v; }
+  const L = Math.min(M, Math.round(win * fs)), d = new Float64Array(L), q = new Float64Array(L); let e = 1e-14, g = 1e-14;
+  for (let i = 0; i < L; i++) { q[i] = z[P + M - L + i]; d[i] = all[M - L + i] - q[i]; e += d[i] * d[i]; g += q[i] * q[i]; }
+  return { rest: mapOf(d, fs), was: mapOf(q, fs), share: 10 * Math.log10(e / g) };
+}
+
+/** How loud the rest is against what was carried on, only on the partials of pitch m (dB). A string plucked again is stopped and starts anew: its old
+    sound, which the prediction still holds, is missing, so this is about 0 dB or more even when the new pluck is the softer one. */
+export function anew(N, m, shift = 0) {
+  const f = 440 * 2 ** ((m + shift - 69) / 12), { rest, was } = N; let e = 1e-14, g = 1e-14;
+  for (let h = f; h <= 1000; h += f) { const b = Math.round(h / rest.hz); for (let i = Math.max(0, b - 4); i <= b + 4 && i < rest.length; i++) { e += rest[i]; g += was[i]; } }
+  return 10 * Math.log10(e / g);
+}
+
+/** The partials of pitch m that are not partials of the pitch R times higher, against those that are (dB). */
+function ownParts(map, m, R, shift = 0) {
+  const f = 440 * 2 ** ((m + shift - 69) / 12); let e = 1e-14, g = 1e-14; if (R < 2) return 99;
+  for (let k = 1; k * f <= 1000; k++) { if (k * f < 75) continue; const b = Math.round((k * f) / map.hz); let v = 0; for (let i = Math.max(0, b - 4); i <= b + 4 && i < map.length; i++) v += map[i]; if (k % R) e += v; else g += v; }
+  return 10 * Math.log10(e / g);
+}
+
+// ---- WHOLE: which string of THIS oud (24 December 2026)
+// On an oud that lies low one pitch fits two strings: string 3 at 2.8 half steps under its note is 2.2 over string 4. So the tuner keeps a few likely
+// stories of what it heard (which string stands where) and weighs every pluck in each of them. A string not heard yet is most likely near its note, or off
+// by as much as the others, sooner low than high (new strings sink). A string heard before is where it was, or on the way to its note; hardly ever away from it (a peg slips down; the wrong peg turned is one that was in tune).
+// Strings keep their order. All pitches here are half steps at A = 440, so a change of A loses nothing. The shares were set by thinking; only
+// WHOLE_OTHER was picked from four values on made sessions (0.3 told one wrong direction in 336 plucks, 0.05 asked too often).
+const lap = (x, b) => Math.exp(-Math.abs(x) / b) / (2 * b);
+export const WHOLE_LOW = 450, WHOLE_HIGH = 300, WHOLE_OTHER = 0.1, WHOLE_CLEAR = 0.02;
+export class OudMemory {
+  constructor(strings = []) { this.S = [...strings].sort((a, b) => a.midi - b.midi || a.n - b.n).filter((s, i, a) => !i || s.midi !== a[i - 1].midi); this.forget(); }
+  forget() { this.H = [{ w: 1, at: {}, was: {}, g: [], last: 0 }]; this.now = null; }
+  /** A string not heard yet, d cents from its note; g: how far off the others were when first heard. */
+  fresh(d, g) {
+    if (d < -WHOLE_LOW || d > WHOLE_HIGH) return 0;
+    const wide = d < -400 ? 0.03 : d > 60 ? 0.4 : 1, a = (0.65 * lap(d, 25) + wide * ((d <= 60 ? 0.2 * Math.exp(Math.min(0, d) / 200) / 260 : 0) + 0.15 / 650));
+    if (!g.length) return a; const m = median(g); return 0.6 * lap(d - m, 35) + 0.25 * lap(d - m, 120) * (d > 100 && d > m ? 0.3 : 1) + 0.15 * a;
+  }
+  /** A string heard before: moved by d cents, its way to the note was `way` cents. */
+  moved(d, way) {
+    const on = way ? d * Math.sign(way) : 0, L = Math.abs(way) + 30;   /* on: cents towards the note */
+    return 0.6 * lap(d, 12) + (on > 0 ? 0.35 * (on <= L ? 1 / (L + 80) : Math.exp(-(on - L) / 50) / (L + 80)) : 0) + (d > 0 && Math.abs(way) > 15 ? 0.01 : 0.02) * lap(d, 150);
+  }
+  /** Every story with this pluck in it. m: half steps against the chosen A, shift: that A. */
+  tell_(m, shift, told, like) {
+    const abs = m + shift, out = [];
+    for (const h of this.H) for (const s of this.S) {
+      if (told && s.n !== told) continue;
+      const p = h.at[s.n], d = (m - s.midi) * 100; let w = p == null ? this.fresh(d, h.g) : this.moved((abs - p) * 100, (s.midi + shift - p) * 100);
+      if (told && !(w > 1e-9)) w = 1e-9;
+      if (h.last === s.n && p != null && (Math.abs(abs - p) < 0.5 || (abs - p) * (s.midi + shift - p) > 0)) w *= 2;   /* he goes on with the string he is tuning */ if (like === s.n) w *= 6;
+      /* their order: a string heard for the first time against where the others stood when first heard (one may be tuned already), one heard before when it passes another now */
+      for (const o of this.S) if (o !== s && h.at[o.n] != null) { const up = o.midi < s.midi ? 1 : -1, q = p == null ? h.was[o.n] : h.at[o.n]; if ((q - abs) * up > 0.3 && !(p != null && (q - p) * up > 0.3)) w *= 0.02; }
+      if (w > 1e-9) out.push({ w: w * h.w, h, s, d });
+    }
+    return out;
+  }
+  /** { p: { string: share }, n: the likeliest, dev: how far (half steps) from where that string is expected } for a pluck at m; n = 0: no string. */
+  weigh(m, shift = 0, told = 0, like = 0) {
+    const A = this.tell_(m, shift, told, like), sum = A.reduce((a, x) => a + x.w, 0), p = {}; if (sum < 2e-6) return { p, n: 0, dev: 99 };
+    for (const x of A) p[x.s.n] = (p[x.s.n] || 0) + x.w / sum;
+    const n = +Object.keys(p).reduce((a, b) => (p[b] > p[a] ? b : a)), s = this.S.find((x) => x.n === n), h = this.H[0], g = h.g.length ? median(h.g) / 100 : 0;
+    return { p, n, dev: Math.min(Math.abs(m - s.midi), Math.abs(m - s.midi - g), h.at[n] != null ? Math.abs(m + shift - h.at[n]) : 99) };
+  }
+  /** The pluck before this one goes into the stories (only when it was read clearly), and this one begins. */
+  start(m, shift = 0, n = 0, like = 0) {
+    const N = this.now; this.now = null;
+    if (N && N.ok) {
+      const by = new Map(); for (const x of this.tell_(N.m - N.shift, N.shift, N.told, N.like)) {
+        const at = { ...x.h.at, [x.s.n]: N.end }, first = x.h.at[x.s.n] == null, g = first ? [...x.h.g, x.d] : x.h.g, was = first ? { ...x.h.was, [x.s.n]: N.m } : x.h.was, k = x.s.n + '|' + this.S.map((s) => (at[s.n] == null ? '' : at[s.n].toFixed(2))).join(), o = by.get(k);
+        if (o) o.w += x.w; else by.set(k, { w: x.w, at, was, g, last: x.s.n });
+      }
+      const L = [...by.values()].sort((a, b) => b.w - a.w).slice(0, 40), sum = L.reduce((a, x) => a + x.w, 0); if (sum > 0) { L.forEach((x) => { x.w /= sum; }); this.H = L.filter((x) => x.w > 1e-6); }
+    }
+    this.now = { m: m + shift, end: m + shift, shift, n, told: 0, like, ok: false }; this.look();
+  }
+  look() { const N = this.now; this.p = this.weigh(N.m - N.shift, N.shift, N.told, N.like).p; }
+  /** The settled pitch of this pluck: the first one is where the string stood, the last one where it stands. */
+  settle(abs) { const N = this.now; if (!N) return; if (!N.ok) { N.ok = true; if (Math.abs(abs - N.m) < 0.6) { N.m = abs; this.look(); } } N.end = abs; }
+  /** He tapped its peg: this pluck was string n. */
+  tell(n) { if (this.now) { this.now.told = n; this.now.n = n; this.look(); } }
+  /** This pluck is surely not string n, because n was heard before and stands elsewhere. */
+  notThis(n) { return !!this.now && this.H.every((h) => h.at[n] != null || h.w < 0.05) && (this.p[n] || 0) < WHOLE_CLEAR; }
+  /** The strings that fit nearly as well and would ask for the other direction (cents: what the named string n says). */
+  against(n, cents) { return this.now && Math.abs(cents) > IN_TUNE ? this.S.filter((s) => s.n !== n && (this.p[s.n] || 0) > WHOLE_OTHER && ((this.now.end - this.now.shift - s.midi) * cents < 0)) : []; }
+}
+
 // ---------------------------------------------------------------- over time
 const K_PEN = { 1: 0, 2: 0.06, 3: 0.1, 0.5: 0.1 };   // assuming YIN picked a harmonic costs a little
 const HOLD = 0.35;          // s without a reading before the display shows "last reading"
@@ -279,21 +467,28 @@ export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) 
 export const nameless = (v) => CALM_NAME && !v.locked && !!v.string && v.settled == null && v.prev == null && !v.stale && (v.mode === 'hold' || (v.mode === 'live' && v.age < NAME_WAIT));
 /** Turns frames into a steady reading: which string, how many cents, live / held / waiting. */
 export class StringTracker {
-  constructor(strings = []) { this.strings = strings; this.locked = null; this.reset(); }
+  constructor(strings = []) { this.strings = strings; this.locked = null; this.mem = new OudMemory(strings); this.reset(); }
   reset() {
     Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, lastGood: -1e9, mode: 'wait', heard: null,
-      floor: null, lv: [], onsetT: -1e9, peakDb: -120, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null, trust: false, told: false, said: null, now: [] });
+      floor: null, lv: [], onsetT: -1e9, peakDb: -120, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null, trust: false, told: false, said: null, now: [],
+      maps: [], hfs: [], clicks: [], pre: null, own: null, soft: null, softOwn: null, loudest: null, pickT: null, closed: null, preDb: -120, votes: [], ys: [], loose: false, prevOwn: null, lastPick: -1e9, ahead: null });
   }
   setStrings(s) {
     const same = s.length === this.strings.length && s.every((x, i) => x.midi === this.strings[i].midi);
     this.strings = s;
-    if (!same) this.clear();
+    if (!same) { this.clear(); this.mem = new OudMemory(s); }
   }
-  lock(n) { this.locked = n || null; this.trust = this.told = false; this.said = null; this.clear(); }
+  lock(n, keep = false) {   /* keep: a pick that has just begun goes on (PLUCK; otherwise what still rings is closed) */
+    this.locked = n || null; this.trust = this.told = false; this.said = null;
+    if (TUNE_NEW.PLUCK && n && !keep && !(this.own && this.own.at === this.onsetT && this.own.n === n)) this.closed = this.onsetT;   /* what still rings is the string before: the next pick counts */
+    this.clear();
+  }
   /** SURE_STRING: he said (or the guide asked) that the sound at pitch m is string n. It holds within 1.2 half steps of m;
       another string, a peg turned far or the tick ends it, and Auto listens again. */
-  believe(n, m) { this.lock(n); this.trust = this.told = true; this.toldM = m; }
+  believe(n, m) { this.lock(n, true); if (this.own && this.own.at === this.onsetT) this.own.n = n; if (TUNE_NEW.WHOLE) this.mem.tell(n); this.trust = this.told = true; this.toldM = m; }
   letGo() { this.locked = null; this.trust = this.told = false; this.said = null; this.awayRun = 0; }
+  /** PLUCK: the app itself sounds (Hear): nothing is read until the next pick, and the levels start afresh after it. */
+  rest(t) { Object.assign(this, { lastT: t, lv: [], hfs: [], clicks: [], maps: [], soft: null, softOwn: null, closed: this.onsetT, farSince: null, gl: [] }); }
   clear() { Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, mode: 'wait', peakDb: -120, pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, other: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null }); }
 
   push(fr, t) {
@@ -307,7 +502,8 @@ export class StringTracker {
     this.lv.push([t, fr.db]); while (this.lv.length && this.lv[0][0] < t - 0.12) this.lv.shift();
     const lo = Math.min(...this.lv.map((v) => v[1]));
     const beatRebound = TUNE_PAIR_BEAT && this.clash && this.cur && t - this.onsetT < 2.2 && fr.db < this.peakDb - 2;
-    if (fr.db - lo > 6 && t - this.onsetT > 0.15 && !beatRebound) { this.onsetT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.now = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; if (this.clashHold && t < this.clashHold.until) this.clashHold.until = Math.max(this.clashHold.until, t + BEAT_CLEAR); }
+    const one = TUNE_NEW.PLUCK && fr.map, jump = fr.db - lo > 6 && t - this.onsetT > 0.15 && !beatRebound;
+    if (one ? this.onePick(fr, t, jump) : jump) { this.votes = []; this.ys = []; this.loose = false; this.onsetT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.now = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; if (this.clashHold && t < this.clashHold.until) this.clashHold.until = Math.max(this.clashHold.until, t + BEAT_CLEAR); }
     else {
       // A softer re-pluck of the same ringing string (+3.5 dB jump near peakDb) starts a fresh beat buffer so repeated plucks never mimic a beat cycle
       if (TUNE_PAIR_BEAT && t - this.onsetT > 0.18 && fr.db - lo > 3.5 && fr.db >= this.peakDb - 3 && !beatRebound) { this.b1 = []; this.b2 = []; this.beatF = []; }
@@ -322,6 +518,13 @@ export class StringTracker {
     }
     // TUNER_GLIDE: the share of gliding steps over the last GLIDE_WIN s of confident readings
     let c0 = fr.cands.find((c) => c.k === 1 && c.d < 0.3);
+    if (one && this.closed != null && this.closed === this.onsetT) { this.farSince = null; return; }
+    if (one && loud) this.decideOwn(fr, t);
+    const own = one && this.own && this.own.at === this.onsetT ? this.own : null;
+    if (own && own.alone && c0 && loud && t - this.onsetT < LOW_TILL) this.lower(own, c0);
+    this.loose = !!one && !own && t - this.onsetT >= LOOSE_AT && this.peakDb - this.preDb > ALONE;
+    if (one && !own && !this.loose) { this.farSince = null; this.pend = null; this.pendN = 0; return; }   /* PLUCK: no reading before the pick has its string (the first partials of an attack read as anything) */
+    // TUNER_GLIDE: the share of gliding steps over the last GLIDE_WIN s of confident readings
     if (c0 && loud && t - this.onsetT >= GLIDE_SKIP) this.gl.push([t, midiRef(c0.f)]);   /* the attack's first frames settle by 10 cents: not a glide */
     while (this.gl.length && this.gl[0][0] < Math.max(t - GLIDE_WIN, this.onsetT - 0.02)) this.gl.shift();
     if (TUNER_GLIDE && this.voiceAt === this.onsetT) { this.farSince = null; this.pend = null; this.pendN = 0; return; }   // this sound is a voice until the next pick
@@ -348,7 +551,13 @@ export class StringTracker {
       }
     }
     // WRONG_STRING: locked, and the YIN pick is another open string while no reading fits the locked one
-    if (WRONG_STRING && this.locked && loud && recent && c0) {
+    if (own && this.locked && own.n !== this.locked) {   /* PLUCK: the pick itself was another string (or no string), so nothing here moves the needle */
+      const O = this.strings.find((s) => s.n === own.n) || null;
+      if (loud && (O || t - this.onsetT < 1.5)) { this.mode = 'far'; this.heard = O ? O.midi : own.m; this.other = O; this.cur = null; this.target = null; this.disp = null; this.snap = true; this.farSince = t; this.lastGood = -1e9; }
+      else this.farSince = null;
+      return;
+    }
+    if (WRONG_STRING && this.locked && loud && recent && c0 && !own) {
       const L = this.strings.find((s) => s.n === this.locked), m0 = midiRef(c0.f);
       const fitsLocked = L && fr.cands.some((c) => c.d < 0.3 && !(TUNE_THIRD_CHECK && falseLow(c)) && Math.abs(midiRef(c.f) - L.midi) * 100 <= OTHER_FAR);
       const O = !fitsLocked && L && this.strings.filter((s) => s.n !== L.n && Math.abs(m0 - s.midi) * 100 <= OTHER_NEAR && Math.abs(s.midi - L.midi) * 100 > OTHER_FAR)
@@ -366,18 +575,19 @@ export class StringTracker {
     }
     let best = null;
     if (loud) {
-      const pool = this.locked ? this.strings.filter((s) => s.n === this.locked) : this.strings;
+      const pool = own ? this.strings.filter((s) => s.n === own.n) : this.locked ? this.strings.filter((s) => s.n === this.locked) : this.strings;
       for (const c of fr.cands) {
-        if (c.k === 3 && !this.locked) continue;   // in Auto a 12th above a string would pass for that string
-        if (falseLow(c)) continue;   // no partials of its own: fake half-frequency of a mid string
+        if (c.k === 3 && !this.locked && !own) continue;   // in Auto a 12th above a string would pass for that string
+        if (falseLow(c) && !(own && own.n)) continue;   // (PLUCK: the map has heard its partials) no partials of its own: fake half-frequency of a mid string
         const m = midiRef(c.f);
         for (const s of pool) {
           const dev = (m - s.midi) * 100;
-          if (Math.abs(dev) > (this.locked ? 650 : c.k === 1 ? 250 : 75)) continue;   // other multiples only fix an octave slip
+          if (own) { if (Math.abs(m - own.m) > OWN_NEAR) continue; }   /* PLUCK: the string that was plucked, near the pitch it was plucked at (it follows a turning peg) */
+          else if (Math.abs(dev) > (this.locked ? 650 : c.k === 1 ? 250 : 75)) continue;   // other multiples only fix an octave slip
           if (WRONG_STRING && this.locked && this.mode === 'far' && this.other && Math.abs(dev) > OTHER_FAR) continue;   // the other string fading
-          let sc = c.d + K_PEN[c.k] + Math.abs(dev) * (this.locked ? 0.0003 : 0.0015);
+          let sc = c.d + K_PEN[c.k] + (own ? Math.abs(m - own.m) * 100 : Math.abs(dev)) * (this.locked ? 0.0003 : 0.0015);
           const same = this.cur && s.n === this.cur.n;
-          if (!same && !recent) continue;
+          if (!same && !recent && !own) continue;
           if (same && !fresh) sc -= 0.12;
           const low = s.midi < LOW_MIDI;
           if (c.d > (same ? (low ? D_SAME_LOW : D_SAME) : (low ? D_NEW_LOW : D_NEW))) continue;     // how periodic the sound must be
@@ -385,6 +595,7 @@ export class StringTracker {
         }
       }
     }
+    if (!best && own && own.n) { this.farSince = null; return; }   /* PLUCK: its string is known; when others cover it the last reading stays, never "not an open string" */
     if (!best) {
       // a clear pitch that is no open string: say so only if it lasts (no flicker)
       const c1 = fr.cands.find((c) => c.k === 1);
@@ -406,7 +617,7 @@ export class StringTracker {
     this.farSince = null; this.other = null; this.otherRun = 0; if (Math.abs(best.dev) <= OTHER_FAR) this.said = null;
     if (!this.cur || best.s.n !== this.cur.n) {
       if (this.pend === best.s.n) this.pendN++; else { this.pend = best.s.n; this.pendN = 1; }
-      if (this.pendN < (!this.cur || this.mode !== 'live' ? 2 : fresh ? 2 : 6)) return;
+      if (this.pendN < (!this.cur || this.mode !== 'live' || own ? 2 : fresh ? 2 : 6)) return;
       this.cur = best.s; this.now = []; this.curAt = this.onsetT; this.curT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null;
     }
     this.pend = null; this.pendN = 0;
@@ -421,7 +632,7 @@ export class StringTracker {
         if (!this.clash && this.b1.length >= 14 && (this.clash = beatClash(this.b1, this.b2, median(this.beatF)))) this.clashHold = { n: this.cur.n, clash: this.clash, until: t + BEAT_HOLD };
       }
     }
-    if (SURE_STRING) {   /* named by the octave below the pitch heard: remembered for this pluck, "Tighten" must fit both */
+    if (own) this.oct = null; else if (SURE_STRING) {   /* named by the octave below the pitch heard: remembered for this pluck, "Tighten" must fit both */
       const c1_ = best.c.k === 2 ? fr.cands.find((c) => c.k === 1 && c.d < 0.3) : null; if (c1_) { this.oct = midiRef(c1_.f); this.octAt = this.onsetT; } else if (best.c.k !== 2 || this.octAt !== this.onsetT) this.oct = null;
     }
     let v = best.dev;
@@ -450,6 +661,115 @@ export class StringTracker {
     if (this.sbuf.length >= SETTLE_N && (!this.first || this.first.at !== this.onsetT)) this.first = { at: this.onsetT, n: this.cur.n };   // SURE_STRING: who this pluck was
     if (this.snap || this.disp == null || this.mode !== 'live' && t - this.lastGood > 1) { this.disp = this.target; this.snap = false; }
     this.lastGood = t; this.mode = 'live'; this.heard = best.m;
+    if (own) { own.m += (best.m - own.m) * 0.3; if (TUNE_NEW.WHOLE && this.sbuf.length >= SETTLE_N) this.mem.settle(median(this.sbuf.slice(-6)) / 100 + this.cur.midi + REF_SHIFT); }
+  }
+  /** PLUCK: is this moment a new pick? `jump` = build 927's sign (6 dB louder within 0.12 s). A pair a few cents apart swells by as much
+      without a pick, and a soft pick under a loud string makes no jump: the risha's click (the level above 2 kHz) tells them apart.
+      Real plucks jump there by 22 dB and more (p10), a ringing string never by more than 16 (54 plucks each, rig/click.mjs). */
+  onePick(fr, t, jump) {
+    this.loudest = Math.max(fr.db, (this.loudest ?? -120) - 8 * Math.min(0.2, t - (this.pickT ?? t))); this.pickT = t;
+    const H = this.hfs, hf = fr.hf ?? null;
+    let click = 0;
+    if (hf != null) { while (H.length > 1 && H[0][0] < t - 0.06) H.shift(); if (H.length) click = hf - Math.min(...H.map((v) => v[1])); H.push([t, hf]); }
+    this.clicks.push([t, click]); while (this.clicks[0][0] < t - 0.06) this.clicks.shift();
+    const M = this.maps; M.push([t, fr.map]); while (M[0][0] < t - 0.4) M.shift();
+    const before = (at) => { let q = null; for (const v of M) if (v[0] <= at - 0.1) q = v[1]; return q; };
+    const top = Math.max(...this.clicks.map((v) => v[1])), ringing = this.cur && this.mode === 'live' && t - this.lastGood < 0.15;
+    const plucked = hf == null || top >= CLICK_MIN || (!ringing && fr.db - Math.min(...this.lv.map((v) => v[1])) > JUMP_SURE);
+    const swell = this.own === null && t - this.onsetT < 0.3 && top < CLICK_MIN && hf != null;   /* a slow attack: loud 0.15 s after its own click, no new pick */
+    if (jump && plucked && !swell) { if (!(this.own === null && t - this.onsetT < 0.3 && this.pre)) { this.pre = before(t); this.preDb = Math.min(...this.lv.map((v) => v[1])); }   /* a scrape just before the pluck: both are new */
+      this.ahead = { at: t, quiet: t - this.lastPick - 0.04, A: {} }; this.lastPick = t; this.own = null; this.soft = null; return true; }
+    // a click without a jump while something rings: a soft pick, or only a finger on the wood; what is new 0.16 s later tells
+    if (hf != null && !this.soft && (PICK_AHEAD && fr.wave ? click >= CLICK_MIN : ringing && click >= CLICK_SURE) && t - this.onsetT > 0.2) this.soft = { t, ahead: { at: t, quiet: t - this.lastPick - 0.04, A: {} }, pre: before(t), db: this.lv.length > 1 ? this.lv[0][1] : fr.db, up: 0 };
+    if (this.soft) {
+      const S = this.soft; S.up = Math.max(S.up, fr.db - S.db);
+      if (S.early === undefined && t - S.t >= 0.06 - 1e-6) S.early = this.above(fr, t, S.ahead, 0.08);
+      if (t - S.t >= OWN_AT - 1e-6) {
+        this.soft = null;
+        const N = this.above(fr, t, S.ahead), P = N ? this.pickOf(N.rest, N.was, null, AH.KEEP) : this.pickOf(fr.map, S.pre), last = this.own ? this.own.n : this.cur ? this.cur.n : 0;
+        const own = N && P ? Math.min(anew(N, P.m, REF_SHIFT), S.early ? anew(S.early, P.m, REF_SHIFT) : 0) : 0, same = !!P && P.n === last;   /* a wrong prediction starts small and grows, a new pluck is there from the first moment */
+        const part = !!P && !!this.own && P.dev > 0.4 && [12, 19, 24].some((d) => Math.abs(P.m - this.own.m - d) <= 0.5);   /* a partial of the string that rings, and no string stands there */
+        if (P && P.n && P.strong && !part && P.dev <= SOFT_NEAR && (N ? P.s >= NEW_SURE && own >= NEW_LOUD : !same || S.up > 2.5)) { this.ahead = S.ahead; this.lastPick = S.t; this.pre = S.pre; this.preDb = S.db; this.own = null; this.softOwn = P; return true; }
+      }
+    }
+    return false;
+  }
+
+  /** PICK_AHEAD: what is new since the pick A (null: nothing to compare with). */
+  above(fr, t, A, win) { return PICK_AHEAD && fr.wave && A ? newSound(fr.wave(), fr.sr, t - A.at, A.quiet, A.A, win) : null; }
+
+  /** Which string the new part of the sound belongs to: { m, n, strong }; n = 0 when it is no string of this oud. */
+  pickOf(map, pre, y = null, over = NEW_OVER) {
+    const r = newPick(map, pre, REF_SHIFT, over); if (!r || r.s < 0.5) return null;
+    let e = 0, a = 0; for (let i = 0; i < map.length; i++) { a = Math.max(a, map[i]); e = Math.max(e, map[i] - (pre ? over * pre[i] : 0)); }
+    // the period is the better pitch (a string plucked again while it rings: the map loses its middle), also when the map took a partial of it:
+    // the period reader takes the shortest clear period, so with a pick 10 dB above the ring a low answer is the pluck, not the ring under it
+    const up = r.m - (y ?? r.m), part = [12, 19, 24].some((d) => Math.abs(up - d) <= 0.6);
+    // over what rings (`over` = KEEP) the period can be one that several strings share: the lower pitch must have partials of its own in the rest
+    const low = over !== AH.KEEP || (y != null && ownParts(map, y, Math.round(2 ** (up / 12)), REF_SHIFT) >= OWN_PARTS);
+    const m = y != null && (Math.abs(up) <= CLOSE || (low && ((up > 11 && r.at(y) >= 0.75 * r.s) || (part && this.peakDb - this.preDb > 10)))) ? y : r.m;
+    return { m, map: r.m, s: r.s, strong: e > a * 0.01, ...this.who(m) };
+  }
+  who(m) {
+    const L = this.locked && this.strings.find((s) => s.n === this.locked), near = [...this.strings].sort((x, y) => Math.abs(x.midi - m) - Math.abs(y.midi - m))[0], dev = near ? Math.abs(near.midi - m) : 99;
+    if (L && this.told && Math.abs(m - this.toldM) <= 1.2) return { n: L.n, dev: 0 };   /* SURE_STRING: his answer holds near the pitch he answered about */
+    if (L && !this.told) {
+      if (Math.abs(L.midi - m) <= OTHER_FAR / 100) return { n: L.n, dev };
+      if (TUNE_NEW.WHOLE) { const w = this.mem.weigh(m, REF_SHIFT, 0, L.n); if (w.n) return { n: w.n, dev: w.dev }; }
+      return { n: Math.abs(L.midi - m) <= 6.5 && dev > OTHER_NEAR / 100 ? L.n : dev <= OTHER_NEAR / 100 ? near.n : 0, dev };
+    }
+    if (TUNE_NEW.WHOLE) { const w = this.mem.weigh(m, REF_SHIFT, 0, this.asked); return { n: w.n, dev: w.dev }; }
+    return { n: dev <= 2.5 ? near.n : 0, dev };
+  }
+  /** A thick string can start on its third partial (low دو heard as صول a twelfth up, for 0.2 s). The period reader takes the shortest period that fits, so when
+      it stays on one an octave or a twelfth LOWER right after a pick that had nothing ringing under it, the lower one was plucked. */
+  lower(own, c) {
+    const m = midiRef(c.f); own.low = c.d < 0.1 && [12, 19, 24].some((d) => Math.abs(own.m - m - d) <= 0.6) ? own.low + 1 : 0;
+    if (own.low < LOW_LOOKS) return;
+    const P = { m, ...this.who(m) }; if (!P.n) return;
+    this.voiceAt = null; this.gl = []; this.said = null; this.mine(P); Object.assign(own, { n: P.n, m, low: 0, alone: false });   /* (the partial wanders at the start: no voice) */ if (TUNE_NEW.WHOLE) { this.mem.now = null; this.mem.start(m, REF_SHIFT, P.n, this.locked || this.asked || 0); }
+  }
+  /** The pick has its pitch: what a tap or an answer said still counts for it, or not. */
+  mine(P) {
+    if (this.told && Math.abs(P.m - this.toldM) > 1.2) { this.letGo(); Object.assign(P, this.who(P.m)); }
+    const L = this.locked && !this.told && this.strings.find((s) => s.n === this.locked);
+    if (L && P.n && P.n !== L.n) {   /* told once "That was string 4", plucked again: believe him, when it may be the tapped string too high */
+      const high = P.m > L.midi && (P.m - L.midi) * 100 <= SHARP_MAX;
+      if (high && this.said && this.said.n === P.n && this.onsetT - this.said.at > 0.6) { P.n = L.n; P.dev = 0; } else this.said = { n: P.n, at: this.onsetT };
+    }
+  }
+  /** By 0.16 s after the pick the string that was plucked owns this pluck; nothing else is named or credited until the next pick. */
+  decideOwn(fr, t) {
+    if (this.own && this.own.at === this.onsetT) return;
+    let P = this.softOwn; this.softOwn = null;
+    if (!P) {
+      const age = t - this.onsetT, alone = this.peakDb - this.preDb > ALONE;
+      if (age > OWN_LAST || age < VOTE_FROM) return;
+      const c1 = fr.cands.find((c) => c.k === 1 && c.d < CLEAR), y = c1 ? midiRef(c1.f) : null; this.ys.push([y, c1 ? c1.d : 1]);
+      const N = alone ? null : this.above(fr, t, this.ahead), p = N ? this.pickOf(N.rest, N.was, y, AH.KEEP) : this.pickOf(fr.map, this.pre, y); if (p) { p.db = fr.db; p.sure = !!N; this.votes.push(p); }
+      if (age < OWN_AT - 1e-6) {
+        if (!alone || age < OWN_EARLY) return;
+        const both = this.votes.slice(-2), run = this.ys.slice(-5), ym = run.map((v) => v[0]);
+        if (p && both.length === 2 && y != null && this.ys.length > 1 && this.ys[this.ys.length - 2][0] != null && both.every((v) => v.n && v.dev < CLOSE && Math.abs(v.map - y) <= 0.6)) P = p;
+        else if (run.length === 5 && run.every((v) => v[1] < SOLID) && this.votes.filter((v) => Math.abs(v.map - y) <= CLOSE).length >= 2 && Math.max(...ym) - Math.min(...ym) <= 0.6) P = { m: y, s: 1, strong: true, ...this.who(y) };
+        else return;
+        if (!P.n) return;
+      } else {
+        const was = this.prevOwn, ys = this.ys.filter((v) => v[0] != null);
+        P = this.votes.map((v) => ({ v, w: this.votes.reduce((a, q) => a + (Math.abs(q.m - v.m) <= 0.6 ? q.s * 10 ** ((q.db - this.peakDb) / 20) : 0), 0) })).sort((a, b) => b.w - a.w)[0]; P = P && P.v;
+        if (was && was.n && !this.locked && !this.votes.some((v) => v.sure) && this.onsetT - was.at < 10 && ys.length >= 5 && ys.length >= 0.75 * this.ys.length && ys.every((v) => Math.abs(v[0] - was.m) <= 0.8)
+          && !(P && P.n !== was.n && [12, 19, 24].some((d) => Math.abs(Math.abs(P.m - was.m) - d) <= 0.5))) P = { m: median(ys.map((v) => v[0])), s: 1, strong: true, n: was.n, dev: 0 };
+        const by = P ? this.votes.filter((q) => Math.abs(q.m - P.m) <= 0.6).length + 4 * ys.some((v) => Math.abs(v[0] - P.m) <= 0.6) : 0;
+        if (!P || (!P.n && age < OWN_LAST - 0.05) || (by < 4 && age < 0.3)) return;   /* not clear yet: asked again with every frame until OWN_LAST, then this pick stays unread */
+      }
+    }
+    this.mine(P); this.own = { at: this.onsetT, n: P.n, m: P.m, alone: this.peakDb - this.preDb > ALONE, low: 0 }; this.prevOwn = this.own; if (TUNE_NEW.WHOLE) this.mem.start(P.m, REF_SHIFT, P.n, this.locked || this.asked || 0);
+    const s = this.strings.find((x) => x.n === P.n);
+    // named at once when it is about as loud as what was heard last (another string may still cover its reading); a faint one waits for its own reading
+    if (s && (!this.locked || this.locked === s.n) && fr.db > this.loudest - 12 && (!this.cur || this.cur.n !== s.n || this.curAt !== this.onsetT)) {
+      if (!this.cur || this.cur.n !== s.n) { this.cur = s; this.target = null; this.disp = null; this.buf = []; this.sbuf = []; this.nbuf = []; this.glitch = 0; this.bestD = 1; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; this.snap = true; }
+      this.curAt = this.onsetT; this.mode = 'live'; this.lastGood = t;
+    }
   }
 
   /** Call every animation frame with the audio clock; moves the needle smoothly and ages the reading. */
@@ -474,7 +794,7 @@ export class StringTracker {
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n && (!LOW5_ASK || this.lastSet.midi === this.cur.midi) ? this.lastSet.v : null;   /* LOW5_ASK: cents to another goal are no reading */
     const m = OLD_WORD && prev != null && this.now.length >= OLD_WORD_N ? median(this.now) : null, stale = m != null && zone(m) !== zone(prev) && Math.abs(m - prev) > TICK_LOSE;
     return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, stale, age: this.cur && this.lastT != null && this.curT != null ? this.lastT - this.curT : 0, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
-      heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null,
+      heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null, credit: !TUNE_NEW.PLUCK || (!this.loose && (this.own ? this.own.at === this.onsetT && !!this.cur && this.own.n === this.cur.n : this.curAt === this.onsetT)),
       clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash || (this.clashHold && this.clashHold.n === this.cur.n && this.lastT < this.clashHold.until ? this.clashHold.clash : null) : null };
   }
 }
@@ -613,11 +933,11 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   let needle = buildGauge($('#tuGauge'));
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tr = new StringTracker(strings()), nt = new NoteTracker();
-  let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null, backAt = -9e9, backTimer = 0, pend = 0;
+  let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, an2 = null, buf2 = null, an3 = null, buf3 = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null, backAt = -9e9, backTimer = 0, pend = 0;
   let anyNote = false, ask = null, oct = null, shown = {}, act = null, suggest = null, nextN = null, needleDeg = 0, needleT = null, retTimer = 0, resumeOnShow = false;
   const tunedNow = new Set(), pairs = new Map(), settledBy = new Map();   // course midi -> { plucks: [{ onset, v }] }; string n -> last settled cents
-  let tickAt = 0, refAsk = null, refDeclined = false, startedAt = 0, fifth = null;
-  const log = [];
+  let leadAt = 0, tickAt = 0, refAsk = null, refDeclined = false, startedAt = 0, fifth = null;
+  const log = [], LEAD_NEXT = 1.4, wave = () => { an3.getFloatTimeDomainData(buf3); return buf3; };
   const set = (key, elm, prop, val) => { if (shown[key] !== val) { shown[key] = val; elm[prop] = val; } };
   const byN = (n) => tr.strings.find((x) => x.n === n);
   const courseOf = (s) => tr.strings.filter((x) => x.midi === s.midi);
@@ -643,8 +963,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   ui.list.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-n]'); if (!b) return;
     if (anyNote) setAny(false);
-    const n = +b.dataset.n, told = !!ask && ask.ns.includes(n); if (told && n !== ask.guess) settledBy.delete(ask.guess);
-    if (told) tr.believe(n, ask.m(n)); else tr.lock(tr.locked === n ? null : n); ask = null; suggest = null; clearTimeout(retTimer); retTimer = 0;
+    const n = +b.dataset.n, told = !!ask && (ask.ns.includes(n) || (TUNE_NEW.WHOLE && !!byN(n) && Math.abs(ask.m(n) - byN(n).midi) <= 4.5)); if (told && n !== ask.guess) settledBy.delete(ask.guess);
+    if (told) tr.believe(n, ask.m(n)); else tr.lock(tr.locked === n ? null : n); ask = null; suggest = null; leadAt = 0; clearTimeout(retTimer); retTimer = 0;
     draw(true);
   });
 
@@ -858,7 +1178,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   const askView = () => ({ state: 'check', str: `String ${ask.ns.join(' or ')}`, note: '', latin: '', word: 'Which string is it?', cents: 'Tap its peg', hint: '' });
   function viewStrings() {
     const v = tr.view, s = v.string, live = v.mode === 'live' || v.mode === 'hold';
-    if (active && !oct && s && v.mode === 'live' && v.settled != null) {
+    if (active && !oct && s && v.mode === 'live' && v.settled != null && v.credit) {
       // PAIRS_SESSION: every settled pluck of a course, kept for the session; a re-pick inside PAIR_MERGE s is the same pluck
       const clash = !!(TUNE_PAIR_BEAT && v.clash && paired(s));
       const P = pairs.get(s.midi) || { plucks: [] }; pairs.set(s.midi, P);
@@ -874,7 +1194,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       const pq = P.plucks, pairOk = !paired(s) || (pq.length === 2 && pq.every((q) => Math.abs(q.v) <= IN_TUNE_FINE + 1) && Math.abs(pq[0].v - pq[1].v) <= PAIR_GAP);
       if (v.inTune && pairOk && !clash) { courseOf(s).forEach((x) => tunedNow.add(x.n)); tickAt = Date.now(); onTuned?.(s.n); }
       else if (clash || Math.abs(v.settled) > TICK_LOSE) courseOf(s).forEach((x) => tunedNow.delete(x.n));
-      if (suggest && tunedNow.has(suggest)) suggest = null;
+      if (suggest && tunedNow.has(suggest)) { suggest = null; if (TUNE_NEW.LEAD) leadAt = tr.lastT + LEAD_NEXT; }
       if (tr.told && tunedNow.has(tr.locked)) tr.letGo();
     }
     if (LOW5_ASK && active && !oct) {
@@ -934,12 +1254,15 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
         if (val < -SHARP_MAX) { word = 'Too low'; hint = `Is this string ${names}?`; }
       }
       // SURE_STRING: "Tighten" only to a string that is surely this one
-      const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => tunedNow.has(n), v.oct) : SURE_STRING && !tr.locked && suggest !== s.n && word === '↓ Loosen' ? lowLikes(tr.strings, s, val, (n) => tunedNow.has(n)) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
+      const not = (n) => (TUNE_NEW.WHOLE && tr.mem.now ? tr.mem.notThis(n) : tunedNow.has(n));   // WHOLE: what the plucks so far rule out; else the strings with a tick
+      const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, not, v.oct) : SURE_STRING && !tr.locked && suggest !== s.n && word === '↓ Loosen' ? lowLikes(tr.strings, s, val, not) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
+      if (TUNE_NEW.WHOLE && !tr.locked && v.credit && !refAsk && state !== 'check' && phase === 'set') for (const x of tr.mem.against(s.n, val)) if (!R.some((r) => r.n === x.n)) R.push(byN(x.n) || x);
       if (R.length && v.late) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: '', hear: hearOf(L || s) }; }   // not settled in this pluck yet, or the same pluck fading under a new name: no command and no question
-      if (R.length && R.some((x) => x.n === suggest)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
-      if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b) }; return askView(); }
+      if (R.length && R.some((x) => x.n === suggest) && (!TUNE_NEW.WHOLE || !tr.mem.now || (tr.mem.p[suggest] || 0) > WHOLE_OTHER)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
+      if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b), at: tr.onsetT }; return askView(); }
+      if (TUNE_NEW.WHOLE && ask && ask.at === tr.onsetT && ask.guess === s.n && !tr.locked && !refAsk && word === '↑ Tighten') return askView();   /* asked once in this pluck: the question stays, also when the pitch trembles round a limit */
       ask = null;
-      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, undefined, v.oct).filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
+      const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, TUNE_NEW.WHOLE && tr.mem.now ? not : undefined, v.oct).filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
       if (T.length) { word = 'Too low'; hint = `If it is string ${T.map((x) => x.n).sort((a, b) => a - b).join(' or ')}, it is too high`; }
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {
@@ -991,8 +1314,11 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       lastA = now;
       an.getFloatTimeDomainData(buf);
       const fr = analyzeFrame(buf, ac.sampleRate);
+      if (an2) { fr.map = soundMap(buf, ac.sampleRate); fr.sr = ac.sampleRate; fr.wave = wave; an2.getFloatTimeDomainData(buf2); let e = 0; for (let i = 0; i < buf2.length; i++) e += buf2[i] * buf2[i]; fr.hf = 10 * Math.log10(e / buf2.length + 1e-14); }
+      tr.asked = suggest || 0;
+      if (leadAt && t >= leadAt) { leadAt = 0; const N = nextString(); if (N && !tr.locked && !ask) suggest = N.n; }
       if (t < muteUntil) { fr.cands = []; fr.db = -120; }
-      if (anyNote) { nt.push(fr, t); nt.tick(t); tr.lastT = t; } else tr.push(fr, t);
+      if (anyNote) { nt.push(fr, t); nt.tick(t); tr.lastT = t; } else if (TUNE_NEW.PLUCK && t < muteUntil) tr.rest(t); else tr.push(fr, t);
       if (t >= muteUntil) { if (fr.db < -110) { silentSince ??= t; if (MIC_BACK && heardAny && t - silentSince > 5 && now - backAt > 4000) { backAt = now; reopenMic(); return; } } else { silentSince = null; heardAny = true; } }
       if (!anyNote) { tr.tick(t); octStep(t, fr); }
       to = draw();
@@ -1030,6 +1356,12 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const sink = ac.createGain(); sink.gain.value = 0;    // keeps the graph pulling on Safari, silently
     src.connect(hp).connect(lp1).connect(lp2).connect(an).connect(sink).connect(ac.destination);
     nodes = [src, hp, lp1, lp2, an, sink];
+    an2 = an3 = null;
+    if (TUNE_NEW.PLUCK) {   /* the risha's click: the level above 2 kHz over the last 1024 samples; and the last 0.7 s, for what rang before a pick */
+      const h1 = mk('highpass', 2000), h2 = mk('highpass', 2000), k = (a, n) => { a.fftSize = n; a.smoothingTimeConstant = 0; return a; };
+      an2 = k(ac.createAnalyser(), 1024); buf2 = new Float32Array(1024); an3 = k(ac.createAnalyser(), 32768); buf3 = new Float32Array(32768);
+      src.connect(h1).connect(h2).connect(an2).connect(sink); hp.connect(an3).connect(sink); nodes.push(h1, h2, an2, an3);
+    }
     tr.setStrings(strings()); tr.reset(); nt.reset(); if (anyNote && songNotes) nt.setNotes(songNotes().notes); log.length = 0; silentSince = null; heardAny = false;
     active = true; lastA = 0; needleT = null; startedAt = performance.now();
     draw(true);
@@ -1056,13 +1388,13 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     active = false; cancelAnimationFrame(raf);
     nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} }); nodes = [];
     if (stream) stream.getTracks().forEach((t) => t.stop());
-    stream = null; an = null;
+    stream = null; an = null; an2 = an3 = null; leadAt = 0;
     tr.reset(); nt.reset(); oct = null; ask = null; muteUntil = -1; needleDeg = 0; draw(true);
   }
 
   /** The screen opened: listen at once. A session's ticks and pairs last TICK_KEEP_MIN minutes after the last tick. */
   function listen() {
-    if (Date.now() - tickAt > TICK_KEEP_MIN * 60e3) { tunedNow.clear(); pairs.clear(); settledBy.clear(); suggest = null; refAsk = null; refDeclined = false; fifth = null; }
+    if (Date.now() - tickAt > TICK_KEEP_MIN * 60e3) { tunedNow.clear(); pairs.clear(); settledBy.clear(); suggest = null; refAsk = null; refDeclined = false; fifth = null; tr.mem.forget(); }
     want = true; start();
   }
 

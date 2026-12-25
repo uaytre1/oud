@@ -55,6 +55,18 @@ own bank (`media/plucks/ear/`, byte for byte) and never uses this tone stage, so
 192 Hz tone 10-12 dB lower (its share of the sound), the فا 2 dB louder to the ear (A-weighted); every other note 0.5-1 dB
 quieter and 2-3 dB softer above 2 kHz; each take's hiss 15 dB lower.
 
+## 2026-12-24 · The tuner: one pluck, one string, and a memory of the whole oud (Claude, `TUNE_NEW`, all off)
+- Decided: the shelved one-pluck reader of 22 December is joined into today's tuner behind `TUNE_NEW` in `js/tuner.js`. The string is what is new in the sound after
+  the pick, not what still rings. Everything of builds 929 to 936 stays (no "Tighten" to a string that is too high, the microphone comes back).
+- Added: `OudMemory` keeps a few likely stories of which string stands where. On an oud that lies low as a whole one pitch fits two strings; near a string's note
+  nothing changes. When two strings would need opposite directions it asks "Which string is it?" instead of telling one.
+- Added: a thick string that starts on its second or third partial gets its own name once the lower period holds for 5 looks in the first 0.3 s. Rejected: the same
+  rule until 0.5 s (an octave string humming along took the name from the plucked one).
+- Rejected: weighing the first pitches of a session as if every shift were equally likely (it asked and named wrong at -400 cents); a global bonus for the last
+  string (it kept a wrong name alive).
+- Not taken over: the new flow and picture of the shelved tuner (no style sheet, the design is on hold). They stay on branch claude/build-tuner-1222.
+- Known limit: the first pluck of an oud a whole step low cannot be known (string 5 then sounds as string 6). His tap or the next strings settle it.
+
 ## 2026-12-17 · Keep end cues reversible and local maqam labels tentative
 
 Studio 906 can leave a complete, recognised video end sound out of a practice lesson while retaining the raw reader and recording. The setting and a second read allow a comparison. Do not remove notes by loudness alone or use a maqam guess to tune pitches. Offer the earlier region as a listening hypothesis only when the same recording supports distinct intervals and repeated returns. Use one fresh browser context per reference when testing saved notes and document any earlier disagreement. See the [private study](../teaching-and-ui/studio-preview.md).
