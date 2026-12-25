@@ -9,6 +9,9 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 975 | 2026-12-23 | Slowly no longer says Clean take over a note a half step off | AGAIN_SURE | restore/before-975 |
+| 974 | 2026-12-23 | The tuner follows the string while you turn the peg | TURN_LIVE | restore/before-974 |
+| 973 | 2026-12-23 | The tuner knows which string you plucked, also on an oud that lies low | TUNE_NEW, ASK_LESS | restore/before-973 |
 | 972 | 2026-12-23 | In time remembers the speed you had reached | SPEED_KEPT | restore/before-972 |
 | 971 | 2026-12-23 | Slowly gives no tick to a quick note that was not played | PASS_SURE | restore/before-971 |
 | 970 | 2026-12-23 | After a round in time the app says what it heard | ROUND_SAYS | restore/before-970 |
