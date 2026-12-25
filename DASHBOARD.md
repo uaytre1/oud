@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.989
+## 2026-12-25 (Claude): live 2026-12-23.990
+- 990: A softly plucked high string was sometimes read an octave or two lower, and a string that was already in tune heard "Tighten", 70 to 490 cents. Now, without a tapped peg, a string that is very far off, or was in tune and suddenly seems much too low, hears "Too low. Is this string 6? Tap its peg". While a peg is turned and the string is nearly there, the word is "Slowly".
 - 989: In time, string and finger of the note that is due now were the smallest words on the screen; they are larger. Long song names are no longer cut. On small phones string 1 stands free above Stop. What is chosen has the same light ring everywhere.
 - 988: A right دو plucked while صول still rings was first heard as a mix of both, and 0.18 seconds later right. The red mark came all the same. Now the correction takes it away; there is no tick either, and the lesson waits for the next pluck.
 - 987: When a quick note was not heard but the next one was, the lesson went on and gave both a tick, then "Clean take, All 5 notes right", also when another note was played there. The lesson still goes on and the run still counts; the card has no tick, and the result says "4 of 5 notes heard, دو not heard · it is quick".

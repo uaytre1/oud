@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.989 (Claude, live since 25 December 2026, 16:38)
+## Live now: build 2026-12-23.990 (Claude, live since 25 December 2026, 16:45)
+- Found by a fifth fresh reviewer; the same sounds again: such wrong orders in 3 > 0 of 1,864 plucks; what is left are 3 to 4 cents for at most 0.13 seconds on 2 plucks. Peg turned on a ringing string: "Tighten" over the note in 29 > 6 of 66 clips. Named right 276 > 281 of 400.
+- Price: a string more than 160 cents low hears "Too low" and no order until its peg is tapped. `SAFE_TIGHTEN`, `SLOW_NOW` (js/tuner.js). Not on a real phone, no real peg.
+- Way back: the restore tag before-990, or its switch off.
+
+## Before that: build 2026-12-23.989 (Claude, live since 25 December 2026, 16:38)
 - A fresh reviewer measured the screens: 6.1 of 10. The look stays the same. The label on the current card 15 to 19 > 22 px and more on normal phones; on a phone on its side it stays as it was, because the card is low there. Looked at on 390, 320 and 844 px, on two songs.
 - `SHOW.REFINE` (js/notes.js, style-refine.css: every rule behind one class). Still open from the review: gaps and title sizes that differ from screen to screen. Not on a real phone.
 - Way back: the restore tag before-989, or its switch off.
