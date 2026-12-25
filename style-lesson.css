@@ -476,8 +476,16 @@ body.in-lesson { padding-bottom: 0; }
   /* SIDE_NECK (js/notes.js): the neck is only as high as the room above the Stop bar; in Today's lesson a title row takes 45 px more */
   .side-neck #lesson #stage .neck { --neck-room: 253px; }
   .side-neck #lesson:has(.guided-label:not([hidden]):not(:empty)) #stage .neck { --neck-room: 298px; }
+  /* SIDE_GUIDED (js/notes.js): Today's lesson shows its reason under the title, a row of its own; the smallest phones leave out the reason and the line "Next" */
+  .side-neck.side-guided #lesson.guided:has(#stepHint:not([hidden])) #stage .neck { --neck-room: 300px; }
   html.side-neck #lesson #stage .neck.neck { max-width: min(100%, 390px, max(190px, (100dvh - var(--neck-room)) * 2.07)); }   /* its width sets its height (390 : 188) */
   #lesson #stage .big-next { grid-area: next; margin-top: 4px; }
+  @media (max-height: 360px) {   /* SIDE_GUIDED: a small phone, or any phone in the browser with its address bar: a lower title bar, no reason, no "Next", a smaller neck */
+    html.side-guided #lesson > .bar { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+    html.side-guided #lesson.guided #stage .step-hint:not([hidden]), html.side-guided #lesson #stage .big-next { display: none; }
+    html.side-guided #lesson #stage .neck.neck { max-width: 176px; }
+    html.side-guided #lesson #stage .big { row-gap: 0; }
+  }
   #lesson[data-step=time] #stage .lane { grid-column: 1; height: auto; min-height: 160px; margin: 4px 0 0; }
   #lesson[data-step=time] #stage .big { grid-column: 2; display: flex; justify-content: center; padding-top: 0; }
   #lesson[data-step=time] #stage .neck { max-width: 240px; }
