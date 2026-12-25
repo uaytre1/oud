@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.977
+## 2026-12-25 (Claude): live 2026-12-23.978
+- 978: For playing near a television, a fan, talk or a second oud: with the switch on, Slowly listens for the strings under the noise. The owner said yes on 25 December. Off, nothing changes.
 - 977: When the other strings are in tune and one is 3.3 to 4.2 half steps too high, it sounds like its neighbour, low, and heard "Tighten" under that name. Now the tuner says "Too low" with the hint "If it is string 4, it is too high", and gives no order.
 - 976: Since build 973 a sentence spoken near the tuner flashed a string's name again, and one clear moment of talk came back with every sentence after it ("String 2 is 158 cents low"). The new reader did not start the clock of a name, and an old reading stood in for any later sound of that string.
 - 975: سي♮ played for دو was taken for "سي♭ again" (99 cents off), and the line ended "Clean take". The note before now has to be nearer than 60 cents, or the very place you plucked just before. An open string plucked before the first note is named ("Heard دو · play سي♭"), still without counting as a mistake.
