@@ -412,8 +412,8 @@ His going to sleep is the whole order: set it up without asking. It ends an olde
 1. After every step update the page: done, half done (branch, commit), next step. Last goal, never ticked: REFINE ROUNDS (fresh critic, worst
    fault, mend, compare, keep only what is better). `Status: OFF` only when he says stop. Every change: own build, restore tag, on/off switch.
    Every job: CHECK FIRST, BASELINE, its method, LOOP, FAT, PROOF OF WORK, PUBLISH or ROLLBACK, page. Copy this line onto a new page.
-2. THE MIX. First one thing he asked for most and will see or hear in the morning. Then what is nearly ready, then at most two new ideas, by
-   ERROR ANALYSIS. No area gets more than a third of the builds; do not chase a score that one rule holds down. Every night: a critic for SCREENS
+2. THE MIX. First ONE BIG THING he will see or hear in the morning ("I was imagining very big updates and very nice stuff"): half of the night, one
+   helper on it all night; new look or feature: whole, switch OFF, shown as a film or pictures. Then what is nearly ready, by ERROR ANALYSIS. No area gets more than a third of the builds; do not chase a score that one rule holds down. Every night: a critic for SCREENS
    and one busy screen refined (6). Before a usage pause (85 %) start long Mac-only tests, so that no pause is empty.
 3. A gain counts above 2 notes, no song worse, no more invented notes, on recordings it was not built on.
 4. After 3 failed tries: save the branch, write it in the failed list, next task.

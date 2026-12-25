@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 989 | 2026-12-23 | What was too small, cut or uneven on the screens is mended | REFINE | restore/before-989 |
 | 988 | 2026-12-23 | Slowly gives no red mark to a right note that first sounds mixed | MIXED_TONE | restore/before-988 |
 | 987 | 2026-12-23 | Slowly gives no tick to a quick note it did not hear | PASS_SEEN | restore/before-987 |
 | 986 | 2026-12-23 | In time hears a soft note exactly on the beat | BEAT_SOFT | restore/before-986 |

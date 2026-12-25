@@ -100,7 +100,7 @@ const unsureSay = (n) => (n.unsureOf ? `${n.unsureOf} unsure · ` : n.unsure ? '
 const whereSay = (n) => (sfOn() ? unsureSay(n) + sfText(n) : where(n));
 let sfLong = false;   // SF_WORDS
 const whereHTML = (n, extra = '') => (sfOn() && !(sfLong && n.string) ? `${unsureSay(n) ? `<span class="sf-more">${unsureSay(n)}</span>` : ''}${sfHTML(n, 'sf-big')}${extra ? `<span class="sf-more">${extra}</span>` : ''}` : where(n) + extra);
-setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM); document.documentElement.classList.toggle('mark-dark', SHOW.MARK_DARK); document.documentElement.classList.toggle('side-neck', SHOW.SIDE_NECK); document.documentElement.classList.toggle('side-guided', SHOW.SIDE_GUIDED);
+setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM); document.documentElement.classList.toggle('mark-dark', SHOW.MARK_DARK); document.documentElement.classList.toggle('side-neck', SHOW.SIDE_NECK); document.documentElement.classList.toggle('side-guided', SHOW.SIDE_GUIDED); document.documentElement.classList.toggle('refine', SHOW.REFINE);
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
 
@@ -4975,7 +4975,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-23.988';
+const BUILD = '2026-12-23.989';
 const SAFE_START = true;   // off: a first screen that throws stops the start again (build 927)
 async function checkUpdate() {
   try {
