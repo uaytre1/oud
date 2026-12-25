@@ -32,7 +32,30 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.961 (Claude, live since 25 December 2026, 04:20)
+## Live now: build 2026-12-23.965 (Claude, live since 25 December 2026, 06:57)
+- A string that is too weak to settle still gets its name after 0.35 s, a tapped string keeps it always. `CALM_NAME` (js/tuner.js). Not on a real phone.
+- 90 made sounds (talk, claps, taps): a string's name shown 51 -> 16 times, for half a second or longer 23 -> 0. The 244 plucks: named right 206 (204 before), answer after 0.22 s as before; one very soft pluck in noise is no longer shown.
+- Way back: the restore tag before-965, or its switch off.
+
+## Before that: build 2026-12-23.964 (Claude, live since 25 December 2026, 06:55)
+- Only from 50 cents too high on, and only when the string above has no tick yet. `LOOSEN_SURE` (js/tuner.js). Not on a real phone.
+- The reviewer's 244 plucks: wrong direction 3 -> 0; of the 88 that were 100 cents off, an order for the wrong string 3 -> 0, asked 7 -> 10.
+- Way back: the restore tag before-964, or its switch off.
+
+## Before that: build 2026-12-23.963 (Claude, live since 25 December 2026, 06:45)
+- 1 A right low دو on string 6, its peg tapped: the app asks "Low دو on string 6?" (it said "Tighten, 501 cents low"). 2 A string that has its tick and is then turned far too high sounds like the next one, low: the cents stay, the word is "Too low" and the hint names the other string. 3 The octave check names the string that is further from its own note. 4 A string exactly 300 cents too high is asked about.
+- Found by a fresh reviewer who was told nothing, on made clips of real plucks through the app's own page. `TIGHTEN_SURE` (js/tuner.js). Not on a real phone, no real oud.
+- 384 to 391 plucks that were right or too high: "Tighten" shown 11 times -> 0. All 244 plucks of the main set: named right 204 -> 205, answer after 0.22 s as before.
+- Way back: the restore tag before-963, or its switch off.
+
+## Before that: build 2026-12-23.962 (Claude, live since 25 December 2026, 06:27)
+- `OUD_CHECK.TALK` (js/upload-analyze.js): the voice slides and its pitches fit no maqam; both signs were already worked out by the reader and are now read together.
+- Twelve made voices in five languages: 11 are refused now, 0 before. The rule was fixed while six of them were still unread; of those six 5 are caught (one deep English voice is not: that stays as it was).
+- Real playing: none of 290 saved recordings lies over the line, also not with a singer or with talk over the oud. The two nearest and a clean one were read again with this build and stay songs.
+- Made voices only, no recorded person talking. `TALK: false` = as before.
+- Way back: the restore tag before-962, or its switch off.
+
+## Before that: build 2026-12-23.961 (Claude, live since 25 December 2026, 04:20)
 - Before, a count of strokes was enough: on 1,152 made pieces of another rhythm or none it named one, sure and wrong, 440 times; now 0 of 792. The 42 labelled recordings: wrong and sure 2 -> 0, right 2 and 2. Eighteen lesson passages of a teacher who says the rhythm: 5 of 9 plain ones named (before 1 on the same strokes), wrong names 0.
 - مقسوم is not named any more: only one real recording of it. A round with عربي's own gaps and loudness by chance is still called عربي (7 of 33 made ones).
 - `RHYTHM_2` (js/rhythm.js, worked out in js/upload-worker.js, words in js/app.js). Only newly read or updated uploads. Off: the old words. Not on a real phone.

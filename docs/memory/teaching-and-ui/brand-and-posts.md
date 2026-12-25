@@ -3,12 +3,21 @@
 For everything that is not a screen of the app. First read parts 1, 2 and 3 of `docs/memory/teaching-and-ui/design-words.md`: the owner's words mean the same here.
 From the owner's references of 25 December 2026 (kept privately, sorted by job). A TikTok video also follows the owner's approved video standard in the private team folder (HANDOVER, 09 VIDEO STANDARD and 10 POSTING STANDARD); its look wins.
 The deep version for every kind (brand, website, app screen, post and poster, video and motion, judging), with working examples and a measuring tool, is the skill `design-kit` on the team's Mac, for Claude and Codex. This page is the short form for a machine without it.
-Not tried on a real job yet.
+Tried on ten made-up jobs against the same model without any guide, judged blind (25 December 2026): reading many rules first made the work worse or no better; the way in part 0 won 3 of 5 rounds. Better, not proven. Not tried on a real job yet.
+
+## 0. The way (make first, look things up after)
+1. Say back in two lines what, for whom, how it should feel.
+2. **Three heads, three ideas:** three helpers that do not know each other make one rough sketch each, from the owner's sentence only, each with another start: the words, the hands and the thing, the world around it (without that they all have the same idea). No helpers: three sketches with three different ideas.
+3. A fresh helper that knows only the sentence picks the one that hits first and whose sign carries the idea alone.
+4. Build that one. Then twice a new critic: "the two worst faults with the exact mend". Mend those.
+5. Only now read the parts below, as a check for what is weak. Then take away one part after the other; what nobody misses stays out.
+
+What decided the blind rounds: a fact of THIS subject in the idea; seen in one second (clear beats clever); the name large; a rich picture but a poor sign (at most 3 plain shapes, 8 mm wide); the idea lives in the sign, not only in the picture; at most 4 fields and 12 words; no nature, faces or people imitated by code; and **a changed letter is read right by a stranger** (missed in four of five rounds: let somebody type the word who has never seen it). For a page also a judge as the customer: "what do you still not know, would you press now?"
 
 ## 1. Every one of them
 - **Less.** One subject, one message. Every part must have a reason; without one it goes.
 - **Few colours:** ground, text, one accent. Two that surprise together (wine red and pale blue) are remembered better than the usual ones.
-- **Simple letters** for everything one reads, one family, two weights. Drawn or script letters only in the logo itself.
+- **Simple letters** for everything one reads, one family, two weights. Title letters are chosen or slightly altered for the subject, not the ones that come by themselves (Inter, Roboto, Poppins, Montserrat; heavy Helvetica). Drawn or script letters only in the logo itself.
 - **Empty space is part of the picture:** half or more of a poster may stay empty.
 - **At most 3 invisible lines** that things stand on.
 
@@ -29,7 +38,7 @@ Not tried on a real job yet.
 - Keep words and faces away from the edges and from the buttons of the app it is shown in.
 
 ## 4. A brand film or moving logo
-Only the mark moves: it grows, slides, becomes the frame or the window. One sentence at a time, on the screen until it can be read twice. Hard cuts or one soft movement, not both. It ends on the still name.
+One thing leads, its parts follow 40 to 100 ms later and land a little after it; the next movement starts just before the last one ends; then real rest, longer than the movement. Nothing jumps, trips or slams: look at the film picture by picture. The mark itself moves: it grows, slides, becomes the frame or the window. One sentence at a time, on the screen until it can be read twice. Hard cuts or one soft movement, not both. It ends on the still name.
 
 ## 5. Bad signs
 Several ideas in one logo, thin details that vanish when small, a stock picture, a crest or gold on something friendly and cheap, a different look in every post, copying a reference instead of its idea.
