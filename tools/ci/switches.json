@@ -137,6 +137,7 @@
  "lesson-plan.js CLEAN_TRUE": true,
  "lesson-plan.js SPEED_KEPT": true,
  "lesson-plan.js ROUND_SAYS": true,
+ "lesson-plan.js MIXED_TONE": true,
  "lesson-plan.js PASS_SEEN": true,
  "lesson-plan.js BEAT_SOFT": true,
  "lesson-plan.js ROUND_COUNT": true,

@@ -30,7 +30,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, PASS_SEEN, passWords, softOnBeat, roundLine, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, ROUND_SAYS, settledRight, PASS_SEEN, passWords, softOnBeat, roundLine, heardPlay, openSpeed, lineEdgeOn, lineEdge } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
@@ -3632,6 +3632,7 @@ const practice = {
     const n = this.list[this.wi]; if (!n) return;
     // ORN_SLOWLY: a grace in the same stroke can be heard as its neighbour at the pick and the main note as a slide (no pick):
     // that slide, within ORN_SLUR s of the neighbour's pick, is the main note
+    if (p.legato && this.badPend && settledRight(this.badPend, p, (m) => pitchMatch(m, n))) { clearTimeout(this.badTimer); this.badPend = null; return; }   // MIXED_TONE: no red mark, no tick, the lesson waits for the next pluck
     if (p.legato) { if (!(ORN_SLOWLY && this.ornPick && this.ornPick.wi === this.wi && p.t - this.ornPick.t < ORN_SLUR && ornOf(n) && pitchMatch(p.midi, n))) return; p = { ...p, legato: false, slur: true }; }
     if (ORN_SLOWLY && this.ornAfter(p)) return;
     // PRE_PICK_WAIT (2026-12-11, his Ajam take replayed: a false low reading 80 ms before the real pick, 43.8 then سي

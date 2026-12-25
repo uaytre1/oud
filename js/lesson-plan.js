@@ -88,6 +88,12 @@ export const openSpeed = (best, faster) => (!best ? 0.5 : best.pass || (SPEED_KE
 // ROUND_SAYS (25 December 2026, a fresh reviewer): after an In time round the loop said only "Watch دو", for a wrong note and for one not heard alike, and
 // after a silent round nothing. Now "Heard ري · play دو" (the words of Slowly), "دو not heard", "Nothing heard · move closer". OFF (false) = build 969.
 export const ROUND_SAYS = true;
+// MIXED_TONE (25 December 2026, a fresh reviewer): a right دو plucked while صول rang was first heard as a mix of both (فا sharp) and got a red mark in 3 of 10 rounds; 0.18 s
+// later the same sound was heard right, but that correction came as a "slide" and was left out. Now it takes the waiting red mark away. It gives no tick, because the right
+// tone can also be a string that rings on. OFF (false) = build 987.
+export const MIXED_TONE = true, MIXED_S = 0.25;
+/** pend: the pluck whose wrong verdict waits, slide: a new pitch without a pluck, fits(midi): is it the asked note */
+export const settledRight = (pend, slide, fits) => MIXED_TONE && slide.t >= pend.t && slide.t - pend.t <= MIXED_S && !!fits(slide.midi);
 // PASS_SEEN (25 December 2026, two fresh reviewers): Slowly goes on when a quick note was not heard and the next one was, but it gave the quick one a tick and said "Clean take,
 // All 5 notes right", also when another note was played there. The lesson still goes on and the run still counts; the card has no tick and the result says "دو not heard".
 // OFF (false) = build 986.
