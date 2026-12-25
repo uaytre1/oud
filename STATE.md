@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.970 (Claude, live since 25 December 2026, 07:08)
+## Live now: build 2026-12-23.971 (Claude, live since 25 December 2026, 07:11)
+- `PASS_SURE` (js/analyze.js `passFits`, asked in js/app.js `waitNote`). Not on a real phone.
+- 54 real Slowly takes played through the lesson before and after: the same 365 right notes and 292 mistakes, tick for tick.
+- Way back: the restore tag before-971, or its switch off.
+
+## Before that: build 2026-12-23.970 (Claude, live since 25 December 2026, 07:08)
 - The same words as in Slowly, shown for 3 s as before. `ROUND_SAYS` (js/lesson-plan.js `heardPlay`, `noteToWatch`; js/app.js `finishAlong`, `threeChecks`). Not on a real phone.
 - The reviewer's made players (wrong note, stops half way, silent, all right) on three lines: each gets its own true sentence; before, "Watch X" or nothing. Longest line measured at 390, 320 and 844 px wide: nothing cut.
 - Way back: the restore tag before-970, or its switch off.
