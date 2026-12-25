@@ -496,6 +496,13 @@ export const farHigh = (strings, s, cents, ticked = () => false) => (FAR_HIGH &&
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= (TIGHTEN_SURE ? LIKE_MAX : SHARP_MAX)))) : []);
 
+// SAFE_TIGHTEN (25 December 2026, a fifth fresh reviewer: 3 of 5,918 plucks; a soft string 1 was read one or two octaves lower and a string that was in tune heard "Tighten", 70 to 490 cents):
+// "Tighten" can snap a string, so without a tapped peg it is said only when it is likely: not from SAFE_FAR cents on, and not to a string that was in tune and suddenly reads SAFE_JUMP
+// cents low or more (a peg seldom slips that far, a misread name does). Then "Too low" and "Is this string 6? Tap its peg"; the tap brings the order. OFF (false) = build 988.
+export const SAFE_TIGHTEN = true, SAFE_FAR = 160, SAFE_JUMP = 45;
+/** cents: how far the string reads from its note (minus: low), tuned: it had its tick */
+export const notSurely = (cents, tuned) => SAFE_TIGHTEN && (cents < -SAFE_FAR || (!!tuned && cents <= -SAFE_JUMP));
+
 // FIRST_BOTH (25 December 2026, a fourth fresh reviewer): the first string plucked, 5 or 6, was a half step too high and was called its neighbour, "String 4 is 101 cents low" (25 of 25).
 // One pluck alone cannot tell the two apart, so both are said, and no name stands on the card. OFF (false) = build 984.
 export const FIRST_BOTH = true;
@@ -1318,6 +1325,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       ask = null;
       const T = TIGHTEN_SURE && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? [...lookAlikes(tr.strings, s, val, undefined, v.oct), ...farHigh(tr.strings, s, val, (n) => tunedNow.has(n) || wasTuned.has(n))].filter((x) => !courseOf(s).includes(x)) : [];   // only strings with a tick are left here
       if (T.length) { word = 'Too low'; hint = `If it is string ${T.map((x) => x.n).sort((a, b) => a - b).join(' or ')}, it is too high`; }
+      if (word === '↑ Tighten' && !tr.locked && notSurely(val, tunedNow.has(s.n) || wasTuned.has(s.n))) { word = 'Too low'; hint = `Is this string ${names}? Tap its peg`; }   // SAFE_TIGHTEN
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {
         hint = `String ${rn} is in tune · back to the lesson`;
