@@ -13,7 +13,13 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.961
+## 2026-12-25 (Claude): live 2026-12-23.967
+- 967: In the tuner both help lines ended in "…" on a phone, just before the word "Allow". They now take two lines, and no line begins with an arrow.
+- 966: In the first lesson ("Open strings", Slowly) the low string فا (6), plucked alone, got "Right: دو". It lies an octave and a fifth under دو, one of the misreadings of a phone microphone that count as right. In a line of nothing but open strings a loud, clear pluck at the pitch of one of your own low strings is now that string: "Heard فا · play دو".
+- 965: Talking or knocking near the tuner flashed a string's name, note and cents; a knock left them there for 2 seconds. A name now waits until the sound has settled (0.2 s).
+- 964: String 4 a half step too low sounds exactly like string 5 a half step too high, and heard "String 5, Loosen". Now the app asks "Which string is it?" and a tap on the peg answers.
+- 963: Four ways were left in which a string that is right or already too high heard "Tighten"; following that can snap it. They are gone.
+- 962: When an upload holds only a talking voice, the app says that it does not sound like solo oud. Before, it said "Your song is ready" with 60 to 90 notes.
 - 961: In an upload, "Rhythm: عربي" is said only when the order of long and short strokes and the soft up stroke fit; else the app describes what it hears ("4 strokes a round") or says nothing.
 - 960: In Listen, before you press Play, the first note is lit cream; its small ×2 mark was cream too and could not be seen. Now it is dark.
 - 959: In an upload, Listen on one line with the real recording stops before the next line's first note and starts after the note before it.
