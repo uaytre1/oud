@@ -81,6 +81,7 @@ ASSUMED      What he did not say and you chose, each with the reason.
 LIMITS       Time or usage budget, test length, what needs a yes first.
 STOP IF      When to come back instead of pushing on.
 REPORT       What to send back, how long, where files go. Include what was not tested.
+LIMITS AGAIN Every "don't", "only" and "leave it" of his, one line each: read in the middle of the work and before handing in.
 ```
 
 Rules for writing it:
@@ -199,3 +200,8 @@ What is most often missing: which exact version or file, where the result will b
 - Can "done" fail? Is each guess labelled?
 - Is anything in it that he did not ask for? Remove it.
 - No private details in a brief that will be saved in this public repo.
+- The four places where something slipped through in a test (2026-12-26; blind marks 140 of 160 without these lines, 151 with them, one small test with a weak model):
+  - **Taken back:** "every thirty minutes, no wait, it depends": the first half is an order nowhere, not even beside the second. Write `Replaced: ... by ...`.
+  - **Both ends of a "but":** "slow and warm, but not boring" is two requirements. The quiet end gets lost.
+  - **Date, budget, where he will see it, when he may be asked:** each has its own line, not only in the quoted words.
+  - **Your own numbers:** marked as yours, with his words beside them.

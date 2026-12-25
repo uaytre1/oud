@@ -457,6 +457,11 @@ before, 96 of 96 now (part of them ask for words the old system did not have); a
 Invented messages are easier than real ones, so expect about 9 in 10. One practice job with six wishes was done in the right order and published nothing.
 Sets, scorers and the messages kept apart are private, in the team folder (Support/State/words). Never teach them; 80 of the kept messages were not used yet.
 
+More phrases, tried and thrown out (2026-12-26). 23 taken from learned messages where a wish went unheard: there 499 of 798 heard before, 545 after; on the 150 messages kept apart only 59 of 99
+before, 63 after, with 7 more wrong names. Over 100 plausible ones made up: a made-up test rose from 1 to 20 of 22, the real messages by nothing. The agent's own reading was right in 29 of 30 invented
+messages with and without them, also with a cheap model. So the phrase lists are full enough: add one only when a real message was misunderstood, and check it on messages it did not come from.
+All 150 kept messages have now been counted (never read, never taught).
+
 Adding a word: where it goes is in `docs/memory/core/word-map.md`. Only for a process he has asked for at least three times. Keep it under 7 steps and end it with a proof line.
 
 Sources: RFC 2119 https://www.rfc-editor.org/rfc/rfc2119 ; management of change and pre-startup review, OSHA 1910.119
