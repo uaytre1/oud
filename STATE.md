@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.988 (Claude, live since 25 December 2026, 16:05)
+## Live now: build 2026-12-23.989 (Claude, live since 25 December 2026, 16:38)
+- A fresh reviewer measured the screens: 6.1 of 10. The look stays the same. The label on the current card 15 to 19 > 22 px and more on normal phones; on a phone on its side it stays as it was, because the card is low there. Looked at on 390, 320 and 844 px, on two songs.
+- `SHOW.REFINE` (js/notes.js, style-refine.css: every rule behind one class). Still open from the review: gaps and title sizes that differ from screen to screen. Not on a real phone.
+- Way back: the restore tag before-989, or its switch off.
+
+## Before that: build 2026-12-23.988 (Claude, live since 25 December 2026, 16:05)
 - Found by a fresh reviewer. Sixteen plays again: the false red mark on the second دو of دمعة حزن in 4 of 6 plays > 0 of 6; every other mistake is shown as before. 54 real takes: the same 365 right notes, tick for tick; marked mistakes 299 > 297, both gone ones a mix that was heard as the asked note within 0.25 seconds.
 - `MIXED_TONE` (js/lesson-plan.js `settledRight`, asked in js/app.js `waitNote`). As before: the note just played, plucked again for the next one, is called "again" and not a mistake, so such a line can end "Clean take". Not on a real phone.
 - Way back: the restore tag before-988, or its switch off.
