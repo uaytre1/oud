@@ -124,6 +124,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-26 (13:25) [claude] Two standing rules said more exactly: add and never remove, and prove it before saying it
+- The owner found that something they had asked for was taken out after a chat was shortened, and that "the same as before" was said without a full check.
+- `docs/memory/core/standing-rules.md`: rule 7 (a claim only after its check was run in the same turn; a summary is no proof) and rule 8 (add, do not remove; a judge's mark never removes what they asked for). No rule was taken out.
+- Tested: unit tests for code words, design words and asking 23 of 23, `tools/check_docs.py` OK. No app file changed.
+- Next: nothing here; the general skills have their own private version history.
+
 ### 2026-12-26 (00:54) [claude] Briefs: four places where a wish slips through, limits said again at the end
 - Changed: `docs/memory/core/prompt-standard.md` (LIMITS AGAIN line, four checks), `docs/memory/core/code-words.md` (note: more phrases tried
   and thrown out). No app code, no detection code changed.
