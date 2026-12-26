@@ -19,6 +19,11 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
+## 26 December 2026 (Claude): how the agents work, no app change
+- The "Running:" line names as many ways of working as really contribute, no fixed number (`tools/guard/agent_guard.py`, `docs/memory/core/word-map.md`, commit 8466c3fc).
+- Standing rules said more exactly: skills, styles and the "Running" words are only added; old rules may be replaced by better ones; "done" and "same as before" only after the check (`docs/memory/core/standing-rules.md`).
+- Briefs for other agents: four places where a wish slips through (`docs/memory/core/prompt-standard.md`). Details in the log, 2026-12-26.
+
 ## 25 December 2026 (Claude): how the agents work, no app change
 - On main, app still build 948: each reply starts with what runs; the night page is shown again after a chat was shortened and holds the night's chat while goals are open; the owner's repeated wishes load at every Claude start (`docs/memory/core/standing-rules.md`).
 - A new feature starts with a look if it exists and questions in detail (NEW FEATURE); the words are in layers (`docs/memory/core/word-map.md`), several can run at once; right on 64 of 70 real unseen messages, none wrong.

@@ -4,6 +4,11 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
+## 2026-12-26 (Claude): how the agents work, no change in the app
+- The first line of a reply now names everything that really helps, not only one or two things.
+- What you like is never taken away: skills and styles are only added. Old rules may be replaced by better ones.
+- When a job goes to another AI, your small wishes and your "don't" are said twice, so they are not lost.
+
 ## 2026-12-25 (Claude): how the agents work, the app is still 948
 - Each reply says what runs. The night's goals are kept on a page outside the chat. What the owner repeats is now a rule, with a usage plan and the oud wishes. A new feature starts with questions. The words are sorted in layers and several can run at once.
 - Found, not fixed yet: the tuner says "Tighten" on a right low فا with 5 strings; "Clean!" after a wrong note; a computer voice became a song; Update the notes can lose corrections.
