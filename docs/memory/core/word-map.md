@@ -17,8 +17,8 @@ What the agent starts by itself (nobody says it) is the table "Words nobody says
 1. Split the message. Which parts ask for work, and which are thanks, an ok, a feeling, or a quick question you can simply answer?
 2. Only thanks, ok, small talk or a quick question: "nothing special". An ok to something you proposed means: go on with that.
 3. For each part with work: what would they be happy with at the end? Take the door whose "Use when" says that, then read its "Not when".
-4. Several parts, several words: up to 3, in the order you will do them. Stop and hold first, then what is broken, then what is new, then
-   checking, then publishing, then the night or the handover. More than 3 jobs: write them all in the list, name the first ones.
+4. Several parts, several words: as many as really contribute, no fixed number (owner, 2026-12-26); each one named must change what you do, and the ways inside and the skills you open count too. In the order you will do them. Stop and hold first, then what is broken, then what is new, then
+   checking, then publishing, then the night or the handover. Many jobs: write them all in the list, name those that run now.
 5. Two doors fit one part: take the narrower one (a place in the sound beats "something is broken"; the tuner beats "notes are wrong").
 6. A real request that fits no door: do it, and say "nothing special". Do not bend a word to fit.
 

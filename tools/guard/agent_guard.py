@@ -392,7 +392,7 @@ def words_note(prompt):
                 '"maybe" is an idea and not an order, a word that makes no sense is misheard (say it aloud).\n'
                 '2. Is there work in it? Thanks, a feeling, small talk or a question you can simply answer: "nothing special". "Should I ..., or no?" and "what is ...?" want an answer, not the job; naming a word is not an order either. Any real request: name the word, rather a wrong guess than a missed one.\n'
                 '3. For each part with work ask what he would be happy with at the end, and take the word that says that. Two fit: the narrower one. None fits: do it, "nothing special".\n'
-                '4. Several parts, several words: up to 3, joined with +, in the order you do them: stop or hold first, then what is broken, what is new, checking, publishing, the night or a handover last.\n'
+                '4. Several parts, several words: as many as really contribute, no fixed number (each one named must change what you do; the ways inside and the skills you open count too), joined with +, in the order you do them: stop or hold first, then what is broken, what is new, checking, publishing, the night or a handover last.\n'
                 'Name only what you really do now. The line comes first; then get the steps, and the ways inside to choose from: python3 tools/guard/word_guess.py show "<WORD>". '
                 'Do not ask him to use a word. Tell him the result in plain words, and at the end what was not done.\n'
                 + '\n'.join(f'{w} = {d[0]}' for w, d in doors.items()))

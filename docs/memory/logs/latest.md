@@ -124,6 +124,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-26 (14:35) [claude] The "Running:" line: as many words as really contribute, no fixed number
+- The owner counted with their eye that nearly always the same two words ran. Counted over one long chat: 27 different words, two of them on almost half of all first lines; more had been used and not named.
+- `tools/guard/agent_guard.py` (the text shown with each message) and `docs/memory/core/word-map.md`: "up to 3" became "as many as really contribute"; the ways inside and the skills one opens are named too; a word stands there only if it changes the work. No word was taken out.
+- Tested: 21 of 21 unit tests for words and design words, the hook shows the new line, `tools/check_docs.py` OK. No app file changed.
+
 ### 2026-12-26 (13:25) [claude] Two standing rules said more exactly: add and never remove, and prove it before saying it
 - The owner found that something they had asked for was taken out after a chat was shortened, and that "the same as before" was said without a full check.
 - `docs/memory/core/standing-rules.md`: rule 7 (a claim only after its check was run in the same turn; a summary is no proof) and rule 8 (add, do not remove; a judge's mark never removes what they asked for). No rule was taken out.
