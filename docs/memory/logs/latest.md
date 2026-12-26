@@ -124,6 +124,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-26 (16:36) [claude] Standing rule 8: old rules may be replaced, skills and styles never removed
+The owner: "if you replace some of the stuff, it's fine, if you made it better ... I don't want it to be overcrowded and old rules in the
+files that the AI will read ... but never remove any skill." Point 8 of `docs/memory/core/standing-rules.md` said the opposite for sentences;
+now: skills, styles, tools and the "Running" words are only added; a rule or sentence may be replaced by a better one when sure, unsure ones
+are parked and checked. Checked: `tools/check_docs.py` OK. No app file touched. Next: nothing here.
+
 ### 2026-12-26 (14:35) [claude] The "Running:" line: as many words as really contribute, no fixed number
 - The owner counted with their eye that nearly always the same two words ran. Counted over one long chat: 27 different words, two of them on almost half of all first lines; more had been used and not named.
 - `tools/guard/agent_guard.py` (the text shown with each message) and `docs/memory/core/word-map.md`: "up to 3" became "as many as really contribute"; the ways inside and the skills one opens are named too; a word stands there only if it changes the work. No word was taken out.
